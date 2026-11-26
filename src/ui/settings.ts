@@ -1,3 +1,4 @@
+import { PHONE } from './device';
 import type { Look } from './map';
 
 /**
@@ -33,7 +34,7 @@ const WEATHERS: Weather[] = ['rain', 'clear'];
 const SLIDERS = ['brightness', 'saturation', 'master', 'street', 'bells', 'steps', 'music'] as const;
 
 export function defaults(): Settings {
-  const phone = window.matchMedia('(pointer: coarse)').matches;
+  const phone = PHONE;
   return {
     weather: 'rain', brightness: 50, saturation: 50, mapLook: 'pastel',
     quality: phone ? 'medium' : 'high', reflections: true,

@@ -1,3 +1,4 @@
+import { PHONE } from './device';
 import type * as THREE from 'three';
 import { loadFonts } from './fonts';
 import { createOptions } from './options';
@@ -45,7 +46,7 @@ const TRACERY = '<svg class="tracery" viewBox="0 0 360 120" preserveAspectRatio=
 
 /** Title screen and pause screen in one: the walk's name, Walk (Continue), Options and Credits. */
 export function createOverlay(onStart: () => void, store: SettingsStore, mute: { get(): boolean; toggle(): boolean }): Overlay {
-  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const touch = PHONE;
   const el = document.createElement('div');
   el.className = 'overlay';
   el.dataset.view = 'main';

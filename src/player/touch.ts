@@ -1,3 +1,4 @@
+import { PHONE } from '../ui/device';
 import type { Input } from './input';
 
 /**
@@ -30,7 +31,7 @@ export class TouchControls {
   private readonly looks = new Map<number, { x: number; y: number }>();
   private pinch = 0;      // spread of the two look fingers at the last move; 0 = not pinching
   private active = false; // walking (the title screen is not showing)
-  private used = window.matchMedia('(pointer: coarse)').matches; // a touch screen is in use
+  private used = PHONE; // a touch screen is in use
 
   constructor(private readonly el: HTMLElement, private readonly input: Input, on: { pause(): void; mute(): boolean }) {
     this.ui = document.createElement('div');

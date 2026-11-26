@@ -1,3 +1,4 @@
+import { PHONE } from '../ui/device';
 import type { AreaData } from './area';
 import { facadeChunkOrder, type FacadeParts } from './facades';
 import type { GroundRaster } from './ground';
@@ -10,7 +11,7 @@ import type { GroundRaster } from './ground';
  */
 let spare: Worker[] = [];
 // each worker holds its own copy of the area data and of three.js: on a phone (touch screen), where memory is short, two
-const MAX_WORKERS = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2 : 4;
+const MAX_WORKERS = PHONE ? 2 : 4;
 
 /** Starts the workers early (main.ts, before anything else): loading their code needs the page's thread, which is
  * free only until the world build starts. */

@@ -6,6 +6,7 @@ export class Input {
   private zoomDY = 0;
   private dragging = false;
   private readonly stick = { x: 0, y: 0, jog: false };
+  private lastPointer = ''; // 'mouse', 'pen' or 'touch': what last pressed down, anywhere on the page
 
   constructor(private readonly el: HTMLElement) {
     window.addEventListener('keydown', e => this.keys.add(e.code));
@@ -22,6 +23,7 @@ export class Input {
       e.preventDefault();
       this.zoomDY += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
     }, { passive: false });
+    window.addEventListener('pointerdown', e => { this.lastPointer = e.pointerType; }, { capture: true });
     el.addEventListener('mousedown', () => { this.dragging = true; });
     window.addEventListener('mouseup', () => { this.dragging = false; });
   }
@@ -30,8 +32,13 @@ export class Input {
     return document.pointerLockElement === this.el;
   }
 
-  /** Resolves false when the browser refuses (no user gesture, or not allowed here); click-drag looking still works. */
+  /**
+   * Resolves false when the browser refuses (no user gesture, or not allowed here); click-drag looking still works.
+   * Never for a tap: Android grants the lock (Samsung phones take a mouse, for DeX) and then hands the canvas to
+   * pointer capture, where fingers can stop arriving, and a lock lost to the next touch brings the pause screen back.
+   */
   requestLock(): Promise<boolean> {
+    if (this.lastPointer === 'touch') return Promise.resolve(false);
     return Promise.resolve(this.el.requestPointerLock?.()).then(() => true, () => false);
   }
 

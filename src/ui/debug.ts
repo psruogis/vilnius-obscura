@@ -1,3 +1,4 @@
+import { PHONE } from './device';
 /**
  * A diagnostics panel for a device we can't plug in (?debug): what the browser is, the GPU, how far the load got,
  * whether touches and taps arrive (and on what), the frame rate, and any errors. A screenshot of it is the report.
@@ -33,7 +34,7 @@ export function startDebugPanel(renderer: { getContext(): WebGLRenderingContext 
     el.textContent = [
       `${navigator.userAgent}`,
       `GPU ${gpu} · WebGL${gl instanceof WebGL2RenderingContext ? '2' : '1'} · cores ${navigator.hardwareConcurrency} · mem ${(navigator as { deviceMemory?: number }).deviceMemory ?? '?'} GB · dpr ${devicePixelRatio} · ${innerWidth}x${innerHeight}`,
-      `coarse ${matchMedia('(pointer: coarse)').matches} · fps ${fps.toFixed(0)} · button ${start ? `${start.disabled ? 'disabled' : 'enabled'} "${start.textContent?.trim()}"` : 'none'} · menu ${document.querySelector('.overlay')?.classList.contains('hidden') ? 'hidden' : 'shown'}`,
+      `coarse ${matchMedia('(pointer: coarse)').matches} · any-coarse ${matchMedia('(any-pointer: coarse)').matches} · touchpoints ${navigator.maxTouchPoints} · phone ${PHONE} · lock ${document.pointerLockElement ? 'on' : 'off'} · fps ${fps.toFixed(0)} · button ${start ? `${start.disabled ? 'disabled' : 'enabled'} "${start.textContent?.trim()}"` : 'none'} · menu ${document.querySelector('.overlay')?.classList.contains('hidden') ? 'hidden' : 'shown'}`,
       `load: ${marks.slice(-6).join(' · ') || '…'}`,
       `events: ${Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none yet'}`,
       ...last.map(s => `  ${s}`),
