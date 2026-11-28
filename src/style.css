@@ -371,6 +371,20 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
   .mv-title { max-width: calc(100vw - 182px);   /* clear of the Back button */ padding: 8px 12px 9px; }
   .mv-title h2 { font-size: 21px; }
   .mv-title p { display: none; }
+  /* travel on a phone: finger-sized buttons in a strip along the foot, above "About this map", scrolled sideways
+     (the list in the title box was 16 px tall links, and the Pastel / Dark / Glow switch covered two of them) */
+  .mv-trips {
+    position: fixed; left: 0; right: 0; bottom: calc(54px + env(safe-area-inset-bottom)); margin: 0; padding: 0 16px;
+    padding-left: calc(16px + env(safe-area-inset-left)); border: 0; flex-wrap: nowrap; align-items: center; gap: 8px;
+    overflow-x: auto; touch-action: pan-x; scrollbar-width: none; overscroll-behavior: contain;
+  }
+  .mv-trips::-webkit-scrollbar { display: none; }
+  .mv-trips span { flex: none; font-size: 12px; }
+  .mv-trips button {
+    flex: none; height: 40px; padding: 0 16px; border-radius: 20px; white-space: nowrap; text-decoration: none;
+    font: 15px Georgia, 'Times New Roman', serif; background: var(--mv-panel-solid); border: 1px solid var(--mv-line);
+  }
+  .mapview:not(.about-closed) .mv-trips { display: none; }   /* the open note covers the foot */
 }
 
 /* an error, shown where a phone's user can see it (main.ts report) */
