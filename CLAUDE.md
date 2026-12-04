@@ -17,7 +17,7 @@ looks bad. Their design hours are the scarce resource.
 
 ```bash
 node tools/dev-server.mjs      # http://localhost:5173 ; ?weather=clear for the dry morning, ?gate=ghost
-                               # /gates (or /gate.html): the nine lost gates' models on their own (#rudninkai, #trakai, ...); vilnius.gg/gates
+                               # /gates (or /gate.html): the gates' models on their own (#rudninkai, #trakai, ..., #kreivoji the Crooked Castle); vilnius.gg/gates
 node tools/build-static.mjs    # dist/ (about 41 MB, 8 of it music)
 ```
 
@@ -54,6 +54,7 @@ the same hotspot.
 | `docs/characters/` | Character roster (`README.md`) and briefs (`knygnesys.md`, with route data) |
 | `docs/gates.md` | The ten city gates, ghost gates, the courier's ways in; the Subačius (§8), Rūdninkai (§9) and seven other lost gates (§10) as built |
 | `docs/research/city-1900.md` | Researched facts: population, city limits, the Lithuanian community, landmarks |
+| `docs/research/kreivoji-pilis.md` | The Crooked Castle (burned 1390): research, the hills, the model built in Blender (`tools/blender/`) |
 | `docs/REFERENCES.md` | Visual and architectural references for the square |
 | `docs/FIDELITY-PLAN.md` | The seven-stream visual fidelity pass. **Complete**, all merged |
 | `TOWN-HALL-WALK-BUILD-PROMPT.md` | The original build brief (written for c. 1800; the game is now c. 1900) |

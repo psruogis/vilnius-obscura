@@ -8,6 +8,7 @@ import { createGateMaterials, worldTex } from './world/materials';
 import { age } from './world/ageing';
 import { createSky } from './world/sky';
 import { loadFonts } from './ui/fonts';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AreaData, XZ } from './world/area';
 import type { Terrain } from './world/terrain';
 
@@ -79,7 +80,12 @@ const opts = { data: {} as AreaData, terrain: flat, look: 'solid' as const, mats
 // A view in the gate's own terms: the camera's bearing as a direction in (out, along) — out along the road, away from
 // the town; along the wall — its pitch and distance, and what it looks at, offset from the gate's centre the same way
 interface Shot { dir: XZ; pitch: number; dist: number; at: [number, number, number] }
-interface GateDef { name: string; sub: string; note: string; centre: XZ; out: XZ; group: THREE.Group; views: Record<string, Shot>; labels: Record<string, string> }
+interface GateDef {
+  name: string; sub: string; note: string; centre: XZ; out: XZ; group: THREE.Group; views: Record<string, Shot>; labels: Record<string, string>;
+  /** the switch's label, when not the name without "Gate" */ short?: string;
+  /** a whole hill, not a gate on level ground: no cobbles, a farther reach and fog */ far?: { maxDist: number; fog: number };
+  /** a model made in Blender, loaded the first time it is shown */ model?: string;
+}
 const GATES: Record<string, GateDef> = {
   subacius: {
     name: 'Subačius Gate', sub: 'Subačiaus vartai, Vilnius · as it stood before 1801',
@@ -147,8 +153,37 @@ GATES.dawn = {
   },
   labels: { drawing: 'The 1873 view', fleury: 'The 1896 view', field: 'The 1912 view', chapel: 'The chapel', passage: 'Passage', above: 'From above' },
 };
-// the switch runs round the wall: east, north, west, and the Gate of Dawn on its own (standing)
-const ORDER = ['subacius', 'saviour', 'bernardine', 'castle', 'wet', 'tatar', 'vilija', 'trakai', 'rudninkai', 'dawn'];
+// The Crooked Castle on Three Crosses Hill, burned in 1390: not a gate, but a lost place like them. Built in Blender
+// (tools/blender/kreivoji_pilis.py), at its summit's place (OSM), its summit at y = 0. docs/research/kreivoji-pilis.md
+GATES.kreivoji = {
+  name: 'Crooked Castle', short: 'Crooked Castle', sub: 'Kreivoji pilis, Vilnius · as it may have stood before 1390',
+  note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the gate tower, the log houses inside, the gallery on the wall, and the hill below the summit. No tower or gate has ever been found.',
+  centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis.glb',
+  far: { maxDist: 600, fog: 1800 },
+  views: {
+    drawing: { dir: [0.02, 1], pitch: 0.2, dist: 260, at: [0, -12, 0] },      // from the Upper Castle hill, looking east
+    gate: { dir: [1, 0.18], pitch: 0.1, dist: 62, at: [40, 3, 0] },            // up the road from the plateau
+    yard: { dir: [1, 0.1], pitch: 0.16, dist: 25, at: [0, 3, 0] },             // inside, from the gate towards the hall
+    hill: { dir: [0.62, 0.78], pitch: 0.32, dist: 300, at: [0, -30, 0] },      // the whole hill, from the south-west
+    above: { dir: [0.55, -0.85], pitch: 0.9, dist: 170, at: [0, 0, 0] },
+  },
+  labels: { drawing: 'From the Upper Castle', gate: 'The gate', yard: 'Inside', hill: 'The hill', above: 'From above' },
+};
+const loadModel = async (d: GateDef) => {
+  const url = d.model!;
+  d.model = undefined;                                           // once
+  const gltf = await new GLTFLoader().parseAsync(await (await fetch(url)).arrayBuffer(), url.replace(/[^/]*$/, ''));
+  gltf.scene.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = m.receiveShadow = true;
+    for (const mat of [m.material].flat() as THREE.MeshStandardMaterial[]) if (mat.map) mat.map.anisotropy = aniso;
+  });
+  gltf.scene.position.set(d.centre[0], 0, d.centre[1]);
+  d.group.add(gltf.scene);
+};
+// the switch runs round the wall: east, north, west, the Gate of Dawn (standing), and the castle the wall never knew
+const ORDER = ['subacius', 'saviour', 'bernardine', 'castle', 'wet', 'tatar', 'vilija', 'trakai', 'rudninkai', 'dawn', 'kreivoji'];
 for (const d of Object.values(GATES)) { d.group.visible = false; scene.add(d.group); }
 
 // ---- turning it round: yaw and pitch about a target, at a distance; eased toward the goal ----
@@ -189,7 +224,7 @@ el.addEventListener('pointermove', e => {
   if (pointers.size === 2) {                                     // two fingers: pinch to come closer
     p.x = e.clientX; p.y = e.clientY;
     const [a, b] = [...pointers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinch) goal.dist = THREE.MathUtils.clamp(goal.dist * (pinch / d), 6, 140);
+    if (pinch) goal.dist = THREE.MathUtils.clamp(goal.dist * (pinch / d), 6, GATES[gate].far?.maxDist ?? 140);
     pinch = d;
     return;
   }
@@ -197,14 +232,14 @@ el.addEventListener('pointermove', e => {
   goal.pitch = THREE.MathUtils.clamp(goal.pitch + (e.clientY - p.y) * 0.004, -0.05, 1.35);
   p.x = e.clientX; p.y = e.clientY;
 });
-el.addEventListener('wheel', e => { e.preventDefault(); spin = false; goal.dist = THREE.MathUtils.clamp(goal.dist * Math.exp(e.deltaY * 0.0012), 6, 140); }, { passive: false });
+el.addEventListener('wheel', e => { e.preventDefault(); spin = false; goal.dist = THREE.MathUtils.clamp(goal.dist * Math.exp(e.deltaY * 0.0012), 6, GATES[gate].far?.maxDist ?? 140); }, { passive: false });
 
 // ---- the caption, the gate switch and the view buttons ----
 const ui = document.createElement('div');
 ui.className = 'gv';
 ui.innerHTML = `
   <header class="gv-card">
-    <nav class="gv-gates" aria-label="Gates">${ORDER.map(k => `<button data-gate="${k}">${GATES[k].name.replace(' Gate', '')}</button>`).join('')}</nav>
+    <nav class="gv-gates" aria-label="Gates">${ORDER.map(k => `<button data-gate="${k}">${GATES[k].short ?? GATES[k].name.replace(' Gate', '')}</button>`).join('')}</nav>
     <h1></h1>
     <p class="gv-sub"></p>
     <p class="gv-note"></p>
@@ -224,6 +259,9 @@ const show = (k: string, v: string, jump: boolean) => {
   gate = k;
   const d = GATES[k];
   for (const [key, g] of Object.entries(GATES)) g.group.visible = key === k;
+  if (d.model) void loadModel(d).catch(err => { ui.querySelector('.gv-note')!.textContent = `The model did not load (${err}).`; });
+  ground.visible = !d.far;
+  (scene.fog as THREE.Fog).far = d.far?.fog ?? 600;
   // the ground, the sun and its shadows follow the gate
   ground.position.set(d.centre[0], 0, d.centre[1]);
   sun.position.set(d.centre[0] + sunDir.x * 80, sunDir.y * 80, d.centre[1] + sunDir.z * 80);

@@ -32,7 +32,7 @@ function build(dir) {
       let js = stripTypeScriptTypes(fs.readFileSync(src, 'utf8'), { mode: 'transform', sourceUrl: rel });
       js = js.replaceAll('import.meta.env.DEV', 'false');
       js = js.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g, (_, pre, q, spec) => `${pre}${q}${withExt(spec)}${q}`);
-      js = js.replace(/assets\/char\/([\w-]+)\.glb/g, 'assets/char/$1.gltf.json'); // see the model conversion below
+      js = js.replace(/assets\/(char|models)\/([\w-]+)\.glb/g, 'assets/$1/$2.gltf.json'); // see the model conversion below
       // bare specifiers to relative URLs: workers get no import map (world/facades.worker.ts loads three.js too)
       const up = path.relative(path.dirname(rel), '.').split(path.sep).join('/') || '.';
       js = js.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(three(?:\/examples\/jsm\/[^'"]*)?|suncalc)\2/g, (_, pre, q, spec) =>
@@ -92,7 +92,7 @@ ${css}</style>
 fs.cpSync(path.join(ROOT, 'public'), DIST, { recursive: true });
 // Models: GLB -> self-contained glTF JSON (buffers as data URIs). Some hosts, claude.ai artifacts among
 // them, serve only web media types; GLTFLoader reads either form.
-const charDir = path.join(DIST, 'assets', 'char');
+for (const charDir of ['char', 'models'].map(d => path.join(DIST, 'assets', d)))
 for (const f of fs.existsSync(charDir) ? fs.readdirSync(charDir) : []) {
   if (!f.endsWith('.glb')) continue;
   const glb = fs.readFileSync(path.join(charDir, f));

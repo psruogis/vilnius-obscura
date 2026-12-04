@@ -62,6 +62,12 @@ reorder freely.
   register's "gap between Pylimo g. 22 and Trakų g. 2" is where the wall ran on north of it. The **Gate of Dawn**
   followed the same day (`src/world/dawn.ts`, docs/gates.md §11): ten gates in all. The Wet Gate's leaves are shut,
   so its strip ends at the gate.
+- **The Crooked Castle (2026-12-04):** the research from the 1 Dec map page saved as `docs/research/kreivoji-pilis.md`,
+  and the timber citadel on Three Crosses Hill, burned in 1390, built in Blender from code
+  (`tools/blender/kreivoji_pilis.py` → `public/assets/models/kreivoji_pilis.glb`): the summit, the 4 m clay rampart and a
+  clay-plastered timber wall from the sources; the gate tower, the log houses and the hill's shape conjecture. On its own
+  at `vilnius.gg/gates#kreivoji`, the viewer's eleventh place. Next: Kontrimas et al. 2026 (blocked by Cloudflare here),
+  and LiDAR over the castle hills so the bare hill of 1900 can stand in the walk's world.
 - **Shipping:** GitHub → Vercel. Every push to `main` goes live at https://vilnius.gg.
 - **Faster loading (A0–A4, 2026-10-17):** textures and models download on a worker from page open
   (`src/render/assets.ts`), not after the 9 s world build; textures as WebP (12.5 → 4.6 MB); sounds load after the

@@ -1,0 +1,155 @@
+# The Crooked Castle (Kreivoji pilis) — research notes
+
+Collected 2026-12-01 in a claude.ai session and its map page ("Kreivoji pilis map", a private artifact:
+https://claude.ai/artifact/28dCFKCW5QHQvxHWktth6h); saved here 2026-12-04. Tags as in `docs/REFERENCES.md`:
+**[V]** verified with a cited source, **[U]** unverified or a design choice. Numbers in brackets point to the
+sources at the end.
+
+The castle burned in 1390, five centuries before the game's setting. In 1900 the hill is bare: what the walk
+could show is the hill, not the castle. The model built from these notes (`tools/blender/`, §6) is a
+"lost place", like the lost gates at `/gates`.
+
+## 1. What is known
+
+- **Where:** on Kreivasis (Plikasis) Hill, today's Three Crosses Hill (Trijų Kryžių kalnas), above the right
+  bank of the Vilnia, east of the Upper Castle. Summit 163.6 m above sea level. [V] ¹ ³
+- **What:** a timber castle. Three walls stood on the site in turn; the last was plastered (with clay). It stood
+  on a clay rampart about **4 m high and 17 m wide** at the base. [V] ¹
+- **When:** its timbers were felled between **1262 and 1396** (dendrochronology). It **burned in 1390** and was
+  never rebuilt. [V] ¹ ⁴
+- **The summit today:** a rectangle about **65 × 35 m, long north–south**, with a bank 1 m high and 6 m wide
+  along its east edge, ridges about 10 m wide running off north-east, north and north-west, and a terrace 7 m
+  wide on the east slope. Erosion and 17th–19th c. defences have cut it, so today's summit is not the castle's
+  plan. [V] ³
+- **Towers and gates:** none known, none described. A wall at least **3–4 m** high is assumed; its true height
+  cannot be told from the digs. [V] ⁴
+- **The rampart's line** is not published. The map page draws it round the summit's edge at its true width. [U]
+- **Settlement:** a wooden settlement lay at the hill's north foot, by the Neris: dug 1995–97, found again in
+  2024. [V] ⁵ ⁶
+- **Digs on the hills** (from the map page; places approximate): Daugudis 1988–91 on the summit; Holubowicz 1933
+  and 1939 on Bekešo; Tautavičius 1956 at Dainų slėnis. [V] ⁴
+
+## 2. How big was it? Two models
+
+- **D. Kontrimas (2025):** one strong citadel, on Three Crosses Hill or on Bekešo Hill, with weaker, lived-in
+  parts round it: Dainų slėnis, Stalo Hill, and the plateau south of Three Crosses. [U] ⁴
+- **S. Lasavickas (1960–92):** a castle of about **30 ha** over almost all of today's Kalnų Park, with a circuit
+  of about 1,200 m. Kontrimas rejects it as unsupported. A 1,200 m circuit can't enclose 30 ha anyway (a circle
+  of 1,200 m encloses 11.5 ha). [U] ⁴
+- **Bekešo Hill's summit was washed away** by the Vilnia on **17 January 1841**, so whatever stood there is
+  lost. [V] ⁴
+
+## 3. The reconstruction drawing (owner's reference)
+
+The owner sent a bird's-eye reconstruction drawing, probably Lasavickas's (an inference: it covers the hills
+Kontrimas lists for his version) [U]. **It is copyrighted: reference only, never in the game.** If it is his
+(he died 1998), it is protected until 2068.
+
+- **Viewpoint:** from Gedimino kalnas (the Upper Castle hill), looking east. The Neris runs away on the left
+  (north), the Vilnia crosses the front flowing north. The arrow at the foot of the drawing, which reads like Š,
+  is probably not a north arrow. Confirmed by the owner. [V] viewpoint
+- **Its numbers, read onto the real hills:**
+  1. The citadel on Three Crosses Hill: a walled enclosure long north–south (as the real summit is), a mound
+     inside, towers at the corners, a second wall on the slope in front, and a walled way down to a bridge over
+     the Vilnia, landing at the foot of the Upper Castle hill: a link between the two castles.
+  2. The outer bailey, full of houses, on the high ground east of the citadel (Dainų slėnis and the plateau),
+     closed by a long wall with about eight towers.
+  3. Bekešo Hill, a mound with its own ring, inside the southern wall.
+  4. A round fort on Gedimino kapo kalnas, to the south-east.
+  5. Stalo Hill, the highest top, with a tower where the outer wall turns.
+- A second wall runs from the south end down to another bridge, with houses outside it by the river.
+- Traced in plan, the circuit encloses about **8.7 ha**, with a total length close to Lasavickas's 1,200 m.
+  The tracing is from a perspective view: good to tens of metres at best.
+- None of its towers, gates or wall lines has been found by excavation. [U]
+
+## 4. The hills
+
+Local frame as `src/world/citygates.ts`: **X = E − 583000, Z = −(N − 6061000)**, metres (LKS94). Positions are
+OpenStreetMap peak points; `r` is a rough radius drawn on the map page, not measured ground. The repo's LiDAR
+does not reach these hills yet (`tools/lidar/README.md`).
+
+| Hill | Top, m | X | Z | r | Role |
+|---|---|---|---|---|---|
+| Plikasis (Kreivasis), Three Crosses | 163.6 | 659 | −954 | 95 | The Crooked Castle's citadel [V] |
+| Stalo | 164.6 | 903 | −974 | 85 | Possibly part of the castle [U] |
+| Bekešo | 152.2 | 716 | −826 | 60 | Possibly part of the castle; citadel candidate [U] |
+| Karigailos | 156.5 | 766 | −920 | 45 | |
+| Gedimino (Upper Castle) | 141 | 268 | −926 | 75 | The Upper Castle [V] |
+| Gedimino kapo | 163.7 | 1015 | −706 | 70 | |
+| Piliakalnio | 162.4 | 1060 | −1022 | 60 | |
+| Altanos | 144.5 | 873 | −576 | 60 | |
+
+lt.wikipedia's coordinates for the castle are about 110 m south of OSM's summit point. [V] ² ⁷
+
+Other points on the map page: Kontrimas's outer parts, as circles (X, Z, r): Dainų slėnis (766, −1021, 48),
+Stalo summit (903, −974, 55), the plateau south of Three Crosses (655, −868, 38). The settlement finds: 1995–97
+at (548, −1218), 2024 at (434, −1145).
+
+### The drawing traced in plan (the same frame)
+
+```
+outer:   [628,-1040] [660,-1100] [720,-1114] [800,-1094] [870,-1052] [903,-995] [882,-920] [862,-850] [830,-782] [720,-764] [566,-767]
+citadel: [625,-1036] [690,-1042] [706,-960] [700,-884] [640,-878] [627,-950]   (closed)
+front:   [610,-1030] [606,-950] [618,-884]
+inner:   [700,-884] [722,-856] [760,-812] [830,-782]
+spur:    [830,-782] [950,-735]
+towers:  [628,-1040] [660,-1100] [720,-1114] [800,-1094] [870,-1052] [903,-995] [862,-850] [830,-782] [720,-764]
+         [690,-1042] [706,-960] [700,-884] [625,-1036] [950,-735] [880,-650]
+bridges: [434,-934] [566,-767]
+walled way, citadel to bridge: [627,-1000] → [434,-934]
+```
+
+On the page the walls are drawn as splines through the towers that bow outward and go round hill tops on the
+slopes (the owner's note: "it should be wobbly around the hills"), except on Stalo, where the drawing puts a
+tower on the summit.
+
+## 5. The town wall and gates (for the same map)
+
+The map page also draws the 1503–22 town wall and the ten gates in 1390, c. 1600 and 1900. Those facts and
+their sources are in `docs/gates.md` §1–2 and `src/world/citygates.ts`; nothing new here.
+
+## 6. The model (2026-12-04)
+
+`tools/blender/kreivoji_pilis.py` builds the citadel in Blender 4.2 from code and exports
+`public/assets/models/kreivoji_pilis.glb` (7 MB, WebP textures inside, about 125,000 triangles). It is shown on its
+own at `vilnius.gg/gates#kreivoji` (`src/gate.ts`), at its summit's place, with five views: from the Upper Castle,
+the gate, inside, the hill, from above. It follows the evidence (Kontrimas's one citadel), not the drawing:
+
+- The summit, 65 × 35 m long north–south, flat. [V]
+- The clay rampart round it, 4 m high and 17 m at the base. [V] Placed just outside the summit's edge, with an edge
+  that wanders by a metre or two rather than a drawn rounded rectangle. [U]
+- On the rampart's crest a timber wall 4 m high, its outer face daubed with clay. [V] 4 m is the assumed minimum;
+  plaster as the last of the three walls. The daub keeps the faint ribs of the log courses under it. [U]
+- **Conjecture, all [U]:** the wall built as log cribs 3 m thick (*tarasai*, as on other Lithuanian timber castles),
+  their cross walls showing as log ends inside, doors into the cribs, ladders; a boarded breastwork with loopholes
+  and a lean-to roof over the walk; one gate tower on the south, towards the plateau, with a jettied fighting
+  storey and a hipped board roof; the road up through a cut in the rampart; nine log houses (the largest, at the
+  north, as the hall), a well with a sweep, a woodpile; the hill below the summit (steep to the Vilnia and the
+  Neris, a saddle east, the plateau south, today's ridges NE, N and NW, rain-cut gullies); the Vilnia's line.
+- Textures: Poly Haven, CC0 (`CREDITS.md`).
+- Rebuild: `blender -b -P tools/blender/kreivoji_pilis.py` (add `-- --render DIR` for Cycles check renders).
+
+## Open questions
+
+1. Kontrimas et al. 2026 (⁸) is listed but **not yet read**: it may publish the rampart's line or the gate.
+2. Where was the gate? Nothing found; the model puts it on the south, the side with the gentlest approach. [U]
+3. Was the citadel on Three Crosses or on Bekešo? (§2)
+4. Extend the LiDAR to the castle hills so the hill can stand in the walk's world as it was in 1900.
+
+## Sources
+
+1. VLE, *Kreivoji pilis*: https://www.vle.lt/straipsnis/kreivoji-pilis/
+2. lt.wikipedia, *Kreivoji pilis*: https://lt.wikipedia.org/wiki/Kreivoji_pilis
+3. vietosdvasia.lt, *Kreivasis kalnas*: https://vietosdvasia.lt/item/kreivasis-kalnas/
+4. D. Kontrimas, "Legendos topografija", *Archaeologia Lituana* 26 (2025):
+   https://www.journals.vu.lt/archaeologia-lituana/en/article/download/45518/41727 ; and his presentation for
+   the Vilnius Castles reserve, 2025-09-26:
+   https://vilniauspilys.lrv.lt/public/canonical/1758912686/13722/2025_09_26_prezentacija_kontrimas.pdf
+5. LRT, S. Sarcevičius, "Užmirštoji Vilniaus pilis":
+   https://www.lrt.lt/naujienos/nuomones/3/2034689/saulius-sarcevicius-uzmirstoji-vilniaus-pilis
+6. LRT, "Remains of mystical Crooked Castle found in Vilnius" (2024):
+   https://www.lrt.lt/en/news-in-english/19/2281269/remains-of-mystical-crooked-castle-found-in-vilnius
+7. Map data © OpenStreetMap contributors (ODbL); the castle site (KVR 141) and the wall's strip (KVR 39) from
+   Kultūros vertybių registras (CC BY 4.0).
+8. Kontrimas et al. 2026 (not yet read):
+   https://vilniauspilys.lrv.lt/public/canonical/1774276671/14703/2026_03_23_kontrimas_ir_kiti_kreivoji_pilis.pdf

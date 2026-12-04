@@ -22,7 +22,7 @@ body { font: 16px/1.4 'Cormorant Garamond', Georgia, 'Times New Roman', serif; f
 }
 /* the gates, three to a row, ruled like a plan */
 .gv-gates {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin: 0 0 12px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; margin: 0 0 12px;
   border: 1px solid var(--edge); border-radius: 3px; overflow: hidden; background: var(--edge);
 }
 .gv-gates button {
@@ -30,7 +30,9 @@ body { font: 16px/1.4 'Cormorant Garamond', Georgia, 'Times New Roman', serif; f
   padding: 9px 10px; border: 0; background: #1d1917; cursor: pointer; white-space: nowrap;
 }
 .gv-gates button:hover { color: var(--cream); }
-.gv-gates button:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }   /* the Gate of Dawn, on its own row */
+.gv-gates button { grid-column: span 2; }
+.gv-gates button:nth-last-child(-n + 2):nth-child(3n + 1),
+.gv-gates button:nth-last-child(-n + 2):nth-child(3n + 1) + button { grid-column: span 3; }   /* the Gate of Dawn and the castle share the last row */
 .gv-gates button[aria-pressed="true"] { background: var(--oxblood); color: var(--cream); }
 .gv-gates button:focus-visible { outline: 2px solid var(--cream); outline-offset: -2px; }
 .gv-card h1 { margin: 0; font: 700 1.7rem/1.1 Cinzel, Georgia, serif; letter-spacing: 0.06em; text-wrap: balance; }

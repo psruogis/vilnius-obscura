@@ -22,6 +22,10 @@ const TEXTURES = {
   clay_roof_tiles: { res: '1k', maps: ['Diffuse', 'nor_gl', 'arm', 'Displacement'] },      // hand-made barrel tiles, laid at their true 4 m scale
   plastered_wall_04: { res: '1k', maps: ['Diffuse', 'nor_gl', 'Rough'] },                   // lime plaster, tinted per house
   weathered_planks: { res: '1k', maps: ['Diffuse', 'nor_gl', 'Rough'] },                    // doors, shutters, stalls
+  // the Crooked Castle model (tools/blender/kreivoji_pilis.py), embedded in its GLB
+  clay_plaster: { res: '1k', maps: ['Diffuse', 'nor_gl', 'Rough'] },                        // the wall's clay daub
+  grass_ground: { res: '1k', maps: ['Diffuse', 'nor_gl', 'Rough'] },                        // the hill
+  dirt_floor: { res: '1k', maps: ['Diffuse', 'nor_gl', 'Rough'] },                          // the yard and the road
 };
 
 for (const [id, { res, maps }] of Object.entries(TEXTURES)) {
