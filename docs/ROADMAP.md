@@ -72,9 +72,18 @@ reorder freely.
   a lower ring, the outer bailey with 165 houses, 24 towers and gates, Bekešo's ring, a round fort on Gedimino kapo kalnas,
   the walled way and two bridges over the Vilnia, all conjecture, on today's ground from 20 new LiDAR tiles
   (`tools/lidar/hills_grid.py`); walls and towers sited on the ground (high points, brows, contours, gates at
-  saddles; least-cost routes in `kreivoji_visa.py`). the citadel itself now stands on the real summit and hill (1 m LiDAR; it had been 17 m off, on an invented hill). Lasavickas's 1960 plan and Vaitkevičius's 2010 plan are noted in
-  the research doc, not yet modelled. Next: Kontrimas et al. 2026 (blocked by Cloudflare here); the bare hills of 1900 in the
-  walk's world (the ground grid now reaches them).
+  saddles; least-cost routes in `kreivoji_visa.py`). The citadel itself now stands on the real summit and hill (1 m
+  LiDAR; it had been 17 m off, on an invented hill). Lasavickas's 1960 plan and Vaitkevičius's 2010 plan are noted in
+  the research doc, not yet modelled.
+- **The Crooked Castle in the walk (2026-12-04, the owner's choice: standing in 1900, like the gates):** "Crooked
+  Castle" on the map's travel list (`src/world/castle.ts`; `#castle` starts there). It is the whole-castle model, loaded
+  on the first travel there, behind the veil (12 MB), on its own ground; the walk's ground
+  sinks under it and a grass apron carries the hills on. The walker arrives on the road below the lower ring's gate
+  (moved onto the citadel's axis for this), and may walk up through both gates into the citadel's yard;
+  `kreivoji_walk.json` (written by `kreivoji_visa.py`) holds those strips, the arrival and the model's ground there.
+  The walk's ground grid grew over the hills for it (`tools/lidar/extend_grid_hills.py`; area.json 2.4 → 3.0 MB).
+  Next: Kontrimas et al. 2026 (blocked by Cloudflare here); the rest of the castle walkable (the bailey, the walled way);
+  the walls as obstacles for the camera.
 - **Shipping:** GitHub → Vercel. Every push to `main` goes live at https://vilnius.gg.
 - **Faster loading (A0–A4, 2026-10-17):** textures and models download on a worker from page open
   (`src/render/assets.ts`), not after the 9 s world build; textures as WebP (12.5 → 4.6 MB); sounds load after the

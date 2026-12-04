@@ -222,6 +222,15 @@ the gate, inside, the wall, the hill, from above. It follows the evidence (Kontr
   the script in Blender's Text Editor and Run Script: it builds in a new scene, "Kreivoji pilis", leaving the open
   file alone, and exports nothing.
 
+### In the walk (2026-12-04)
+
+The owner chose to have the castle stand in the 1900 walk, a deliberate anachronism like the lost gates (it burned in
+1390). In 1900 the hill had no crosses: the wooden ones fell in 1869 and the Tsarist authorities refused to let them be
+rebuilt; Vivulskis's concrete crosses went up in 1916, were blown up in 1950 and were rebuilt in 1989 [V] (en.wikipedia,
+"Three Crosses"; govilnius.lt, "The Hill of Three Crosses"). The walk shows the whole castle, reached by
+travel from the map. The walker can go up the road, through the lower ring's gate and the citadel's gate tower, into
+the yard (`src/world/castle.ts`, `docs/ROADMAP.md`).
+
 ### The whole castle after Lasavickas (2026-12-04)
 
 `blender -b -P tools/blender/kreivoji_pilis.py -- --whole` adds `tools/blender/kreivoji_visa.py` and exports

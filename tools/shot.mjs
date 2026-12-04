@@ -10,6 +10,7 @@
 //                                                  returns {eye: [x, y, z], target: [x, y, z]} in world coordinates)
 //                       [--pre '<js>']            (page JS run once after loading, e.g. to pause something)
 //                       [--scale 1.5] [--size 1600x900] [--wait 14] [--hold 3000] [--bench]
+//                       [--timeout 120]           (seconds each page step may take; software WebGL is slow)
 //                       [--static]                (a production build: load, screenshot, report errors)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -105,7 +106,7 @@ ws.onmessage = ev => {
   }
 };
 const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
-const evaluate = async (expr, timeout = 120000) => {
+const evaluate = async (expr, timeout = Number(opt('timeout', 120)) * 1000) => {
   const r = await Promise.race([
     send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }),
     sleep(timeout).then(() => { throw new Error('evaluate timed out'); }),

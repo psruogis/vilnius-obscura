@@ -37,6 +37,7 @@ import { Walker } from './player/walker';
 import { TouchControls } from './player/touch';
 import { createOverlay, createStats, showUnsupported, unsupportedReason } from './ui/overlay';
 import { createMap } from './ui/map';
+import { CASTLE_AT, loadCastle, type Castle } from './world/castle';
 import { startDebugPanel } from './ui/debug';
 import { PlaceTitle } from './ui/place';
 import { SettingsStore, weatherNow } from './ui/settings';
@@ -147,7 +148,8 @@ async function main(force = false): Promise<void> {
   wet(groundMat, 'ground');
   // the ground: a square round the whole walk, out to the farthest gate, and the backdrop beyond it
   const groundSq = { cx: (zone.box[0] + zone.box[2]) / 2, cz: (zone.box[1] + zone.box[3]) / 2, size: Math.ceil((Math.max(zone.box[2] - zone.box[0], zone.box[3] - zone.box[1]) + 400) / 4) * 4, step: 4 };
-  scene.add(terrain.buildMesh(groundMat, groundSq.cx, groundSq.cz, groundSq.size, groundSq.step, 3.4));
+  const groundMesh = terrain.buildMesh(groundMat, groundSq.cx, groundSq.cz, groundSq.size, groundSq.step, 3.4);
+  scene.add(groundMesh);
 
   await stage(0.28, 'Raising the walls and roofs');
   // Buildings: plastered walls with period windows, and skeleton roofs in clay tile
@@ -325,7 +327,14 @@ async function main(force = false): Promise<void> {
   const pauseWalk = () => { touch.setActive(false); overlay.setVisible(true); };
   const touch = new TouchControls(renderer.domElement, input, { pause: pauseWalk, mute: () => ambience?.toggleMute() ?? false });
   document.addEventListener('visibilitychange', () => { if (document.hidden && touch.isActive) pauseWalk(); });
-  const walker = new Walker(input, walls, zone, (x, z) => terrain.heightAt(x, z));
+  // The Crooked Castle on Three Crosses Hill (world/castle.ts): loaded on the first travel there (12 MB, and out of
+  // sight from everywhere else in the walk).
+  // Its walk joins the zone and its own ground stands in for the terrain's where the walker may go.
+  let castle: Castle | null = null, castleLoad: Promise<Castle | null> | null = null;
+  const getCastle = () => (castleLoad ??= loadCastle(data.meta.h0, terrain, [groundMesh]).then(c => {
+    castle = c; zone.shapes.push(...c.shapes); scene.add(c.group); return c;
+  }).catch(err => { report(err); return null; }));
+  const walker = new Walker(input, walls, zone, (x, z) => castle?.groundAt(x, z) ?? terrain.heightAt(x, z));
   walker.place(thx + 4, thz - 42, Math.PI);
   // #gate (or #ghost; #solid, as it was once linked, is the same as #gate): start on Subačiaus g., walking up to the
   // gate. A bare #anchor, because a claude.ai artifact passes that to the page and never the ?query
@@ -336,6 +345,11 @@ async function main(force = false): Promise<void> {
   veil.className = 'travel-veil';
   document.body.append(veil);
   let travelling = false;
+  const goCastle = () => {
+    if (travelling) return;
+    veil.classList.add('on');                     // dark while the castle loads, if it has not yet
+    void getCastle().then(c => { if (c) travel(...c.arrive); else veil.classList.remove('on'); });
+  };
   const travel = (x: number, z: number, yaw: number) => {
     if (travelling) return;
     travelling = true;
@@ -359,6 +373,8 @@ async function main(force = false): Promise<void> {
   }, settings.current.mapLook, ghostGate ? 'ghost' : 'solid', [
     // travel: the places the walk reaches, picked on the full map (where you arrive, which way you face)
     { name: 'Town Hall Square', label: 'Town Hall', x: thx, z: thz, go: () => travel(thx + 4, thz - 42, Math.PI) },
+    // the Crooked Castle, burned in 1390, standing on its hill: on the road below its gates, looking up at them
+    { name: 'Crooked Castle', label: 'Crooked Castle', x: CASTLE_AT[0], z: CASTLE_AT[1], go: goCastle },
     { name: SUBACIUS_GATE.name, label: SUBACIUS_GATE.name, x: SUBACIUS_GATE.x, z: SUBACIUS_GATE.z, go: () => travel(296, 241, -Math.PI / 2) },
     // the other two gates, from 22 m inside the town, facing out along the street through them (build-area.mjs)
     { name: RUDNINKAI_GATE.name, label: RUDNINKAI_GATE.name, x: RUDNINKAI_GATE.x, z: RUDNINKAI_GATE.z, go: () => travel(-224.6, 330.3, Math.atan2(0.6685, -0.7436)) },
@@ -463,7 +479,9 @@ async function main(force = false): Promise<void> {
   // Ready to walk once the world's textures are in, the walker is dressed and the first frame is drawn; the
   // townsfolk and carriages fade in when they are ready, and the sounds start downloading only now
   void firstFrame.then(() => overlay.setStage(0.96, 'Dressing the walker'));
-  Promise.all([texturesReady(), dressed, firstFrame]).then(() => { overlay.setStage(1, ''); performance.mark('vo:ready'); overlay.ready(); ambience?.load(); });
+  Promise.all([texturesReady(), dressed, firstFrame]).then(() => { overlay.setStage(1, ''); performance.mark('vo:ready'); overlay.ready(); ambience?.load();
+    if (location.hash === '#castle') goCastle();   // #castle: start there
+  });
 
   if (import.meta.env.DEV) {
     // Test hooks for screenshots and debugging.
@@ -472,6 +490,7 @@ async function main(force = false): Promise<void> {
       get character() { return character; },
       get ambience() { return ambience; },
       get crowd() { return crowd; }, get traffic() { return traffic; },
+      goCastle, get castle() { return castle; },
       post, shadows, lamps, facadeStats: facades.stats, streetProps: streetProps.spots, streetStats: streetProps.stats, flowStats: flow.stats, flowTex: flow.tex, flowBox: flow.box,
       // Saves the current frame to .screens/<name>.jpg via the dev server.
       snapshot: async (name: string) => {

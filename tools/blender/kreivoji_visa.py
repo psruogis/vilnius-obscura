@@ -639,6 +639,40 @@ def build_rivers(Hz, W, X, Y):
         b.face(q, [(float(Xs[jj, ii]) / 10, float(Ys[jj, ii]) / 10) for jj, ii in ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))], 'water')
     return b.build(smooth_angle=30)
 
+WALK_OUT = os.path.join(ROOT, 'public', 'assets', 'models', 'kreivoji_walk.json')
+def write_walk(gate_ring):
+    """For the walk (src/world/castle.ts): where the walker may go, where travel puts them down, and the ground's
+    height there (this model's own: the levelled yard, the rampart's cut, the road), in the game's frame."""
+    import json
+    gx = lambda x: round(x + SUMMIT[0], 2); gz = lambda y: round(SUMMIT[1] - y, 2)
+    def L(lx, ly):
+        x, y = wld(lx, ly); return [gx(x), gz(y)]
+    ring_ly = loc(gate_ring.x, gate_ring.y)[1]                 # the lower ring's gate, along the axis (negative)
+    arrive = L(0, ring_ly - 18)
+    shapes = [
+        {'line': [L(0, -21), L(0, 4)], 'w': 7.0},             # the yard, clear of the houses along its sides
+        {'line': [L(0, -24), L(0, ring_ly - 20)], 'w': 1.5},   # out through the gate tower, down the road, through the ring's gate
+        {'circle': L(0, ring_ly - 20), 'r': 6.0},
+    ]
+    # heights: 0.5 m over the box round them, this model's ground, metres above sea level
+    xs_, ys_ = [], []
+    for lx in (-20, 20):
+        for ly in (ring_ly - 30, 12):
+            x, y = wld(lx, ly); xs_.append(x); ys_.append(y)
+    x0, x1, y0, y1 = min(xs_), max(xs_), min(ys_), max(ys_)
+    c = 0.5
+    nx, ny = int((x1 - x0) / c) + 1, int((y1 - y0) / c) + 1
+    h = []
+    for j in range(ny):                                        # row 0 = north (smallest game Z)
+        y = y1 - j * c
+        for i in range(nx): h.append(round(height(x0 + i * c, y) + SUMMIT[2], 2))
+    data = {'about': 'kreivoji_visa.py write_walk(): the Crooked Castle in the walk', 'shapes': shapes,
+            'arrive': [*arrive, round(TURN, 4)],                  # facing up the road: the walk's yaw = atan2(-dx, -dz)
+            'origin': [gx(0), gz(0), SUMMIT[2]], 'box': [gx(BX0), gz(BY1), gx(BX1), gz(BY0)],
+            'ground': {'x0': gx(x0), 'z0': gz(y1), 'cell': c, 'nx': nx, 'nz': ny, 'h': h}}
+    with open(WALK_OUT, 'w') as f: json.dump(data, f, separators=(',', ':'))
+    print(f'kreivoji_visa: wrote {WALK_OUT} ({os.path.getsize(WALK_OUT) // 1024} KB)')
+
 def build_whole():
     objs = []
     # the walled way: from the lower ring down a spur to a bridge over the Vilnia (game X 434)
@@ -667,7 +701,8 @@ def build_whole():
     # walls
     b = Builder('kv_walls')
     away_from = lambda c: (lambda p: (Vector((p.x, p.y, 0)) - c).normalized())
-    gate_ring = ring_point_towards(Vector((0, -100, 0)))           # where the road from the plateau meets the ring
+    gate_ring = ring_point_towards(Vector((*wld(0, -100), 0)))     # the road from the plateau, on the citadel's axis
+    write_walk(gate_ring)
     curtain(b, RING_PATH, away_from(Vector((0, 0, 0))), cut=[(gate_ring, 3.3), (way_start, 4.2)])
     curtain(b, OUTER_PATH, away_from(BAILEY_C), cut=[(g, 3.3) for g in GATE_TOWERS])
     curtain(b, INNER_PATH, away_from(BAILEY_C))
