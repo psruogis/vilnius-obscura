@@ -154,11 +154,11 @@ GATES.dawn = {
   labels: { drawing: 'The 1873 view', fleury: 'The 1896 view', field: 'The 1912 view', chapel: 'The chapel', passage: 'Passage', above: 'From above' },
 };
 // The Crooked Castle on Three Crosses Hill, burned in 1390: not a gate, but a lost place like them. Built in Blender
-// (tools/blender/kreivoji_pilis.py), at its summit's place (OSM), its summit at y = 0. docs/research/kreivoji-pilis.md
+// (tools/blender/kreivoji_pilis.py), on today's ground from the LiDAR, its summit's middle at y = 0. docs/research/kreivoji-pilis.md
 GATES.kreivoji = {
   name: 'Crooked Castle', short: 'The citadel', sub: 'Kreivoji pilis, Vilnius · as it may have stood before 1390',
-  note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the wall’s form, after S. Lasavickas’s reconstruction of the castle’s first wall (log cribs, a roofed fighting gallery on them, lean-to rooms inside), the gate tower, the log houses, and the hill below the summit. No tower or gate has ever been found.',
-  centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis.glb',
+  note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the wall’s form, after S. Lasavickas’s reconstruction of the castle’s first wall (log cribs, a roofed fighting gallery on them, lean-to rooms inside), the gate tower, the log houses, and the summit levelled. The hill is today’s, from the national LiDAR. No tower or gate has ever been found.',
+  centre: [664.5, -937.4], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis.glb',
   far: { maxDist: 600, fog: 1800 },
   views: {
     drawing: { dir: [0.02, 1], pitch: 0.2, dist: 260, at: [0, -12, 0] },      // from the Upper Castle hill, looking east
@@ -175,7 +175,7 @@ GATES.kreivoji = {
 GATES.kalnai = {
   name: 'The whole castle', short: 'Whole castle', sub: 'Kreivoji pilis after S. Lasavickas · a reconstruction, not a finding',
   note: 'The Crooked Castle as the architect S. Lasavickas drew it: the citadel on Three Crosses Hill, an outer bailey full of houses over the hills to the east, closed by a long wall with towers, Bekešo Hill ringed inside it, a round fort on Gedimino kapo kalnas, and a walled way down to a bridge over the Vilnia towards the Upper Castle. The archaeologist D. Kontrimas finds no evidence for a castle this large, and none of these walls or towers has been found: this is one man’s reading, set on today’s hills from the national LiDAR. The citadel and the wall’s form are the same as in the Crooked Castle view.',
-  centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis_visa.glb',
+  centre: [664.5, -937.4], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis_visa.glb',
   far: { maxDist: 1500, fog: 4000, shadow: 420 },
   views: {
     drawing: { dir: [0.18, 1], pitch: 0.34, dist: 640, at: [0, -20, -70] },     // from the Upper Castle hill, looking east, as the drawing

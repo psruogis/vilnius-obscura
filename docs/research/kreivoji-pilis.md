@@ -130,11 +130,24 @@ a plan drawn on a contour map, from the same presentation as the others [U]. Cop
 - **Not used in the model yet.** It differs from Lasavickas in having no walled way and no round fort, and Stalo
   has its own enclosure. Its legend is not on the slide.
 
+### Three Crosses Hill in LiDAR (owner's reference, 2026-12-04)
+
+A slide, *"Trijų kryžių kalno 3D modelis (LIDAR)"*: a shaded relief of Three Crosses Hill, probably from the same
+presentation [U]. Reference only. It shows:
+
+- the hill's top as a tilted block, bounded by steep scarps: the ravines on the west and east, the Neris side on
+  the north;
+- terrace-like lines along its slopes and its edges;
+- the monument's round platform at its south-east corner.
+
+Our own relief from the 2019 tiles matches it. Laid over that relief, the model's summit sat 17 m too far north
+and the hill under it was invented. Both are now fixed (§6).
+
 ## 4. The hills
 
 Local frame as `src/world/citygates.ts`: **X = E − 583000, Z = −(N − 6061000)**, metres (LKS94). Positions are
-OpenStreetMap peak points; `r` is a rough radius drawn on the map page, not measured ground. The repo's LiDAR
-does not reach these hills yet (`tools/lidar/README.md`).
+OpenStreetMap peak points; `r` is a rough radius drawn on the map page, not measured ground. The LiDAR now covers
+these hills (`tools/lidar/README.md`); Three Crosses' summit as measured there is in §6.
 
 | Hill | Top, m | X | Z | r | Role |
 |---|---|---|---|---|---|
@@ -183,7 +196,15 @@ their sources are in `docs/gates.md` §1–2 and `src/world/citygates.ts`; nothi
 own at `vilnius.gg/gates#kreivoji` (`src/gate.ts`), at its summit's place, with six views: from the Upper Castle,
 the gate, inside, the wall, the hill, from above. It follows the evidence (Kontrimas's one citadel), not the drawing:
 
-- The summit, 65 × 35 m long north–south, flat. [V]
+- **On today's ground (2026-12-04, after the owner's LiDAR slide below).** The hill is the 2019 LiDAR: a 1 m grid
+  round Three Crosses Hill (`tools/lidar/hills_grid.py --citadel` → `tools/blender/data/kreivoji_ground.npz`),
+  the 2 m grid beyond. [V today's ground] Until then the hill was drawn by hand, the summit put on OSM's peak point,
+  and the Vilnia guessed 80 m west; the real Vilnia is about 220 m west, outside the model.
+- **The summit, as the LiDAR finds it:** the ground above 161 m is an oblong 64 × 31 m whose long axis runs
+  13° west of north, centred 17 m south and 5 m east of OSM's peak point, at game (664.5, −937.4). That is the
+  published 65 × 35 m (§1). [V] The model's 65 × 35 m summit sits there, turned to match, and that point at
+  162.0 m is the model's origin. It is levelled at 162.0 m [U]: today it falls about 2 m to the north, and the 1989
+  monument's raised ring sits on its south end.
 - The clay rampart round it, 4 m high and 17 m at the base. [V] Placed just outside the summit's edge, with an edge
   that wanders by a metre or two rather than a drawn rounded rectangle. [U]
 - On the rampart's crest a timber wall 4 m high, its outer face daubed with clay. [V] 4 m is the assumed minimum;
@@ -194,8 +215,8 @@ the gate, inside, the wall, the hill, from above. It follows the evidence (Kontr
   roofs; ladders onto them. For the rooms the rampart has a steep inner slope and a crest 7.5 m wide (still 4 m high,
   17 m at the base). One gate tower on the south, towards the plateau, its jettied fighting storey above the
   gallery's ridge, with a hipped board roof; the road up through a cut in the rampart; nine log houses (the largest,
-  at the north, as the hall), a well with a sweep, a woodpile; the hill below the summit (steep to the Vilnia and the
-  Neris, a saddle east, the plateau south, today's ridges NE, N and NW, rain-cut gullies); the Vilnia's line.
+  at the north, as the hall), a well with a sweep, a woodpile. The rampart's outer face runs down until it meets
+  today's slope.
 - Textures: Poly Haven, CC0 (`CREDITS.md`).
 - Rebuild: `blender -b -P tools/blender/kreivoji_pilis.py` (add `-- --render DIR` for Cycles check renders). Or open
   the script in Blender's Text Editor and Run Script: it builds in a new scene, "Kreivoji pilis", leaving the open

@@ -6,17 +6,22 @@ Or open it in Blender's Text Editor (from the repo, so it finds the textures) an
 in a new scene, "Kreivoji pilis", without touching the open file or exporting.
 
 Everything is built from code, so it can be re-run and tuned. Research and tags: docs/research/kreivoji-pilis.md.
-Frame: Blender X east, Y north, Z up, metres; the origin is the middle of the summit at its level (163.6 m above
-sea level). glTF export turns it Y-up with north at -Z, the game's frame (src/world/citygates.ts).
+Frame: Blender X east, Y north, Z up, metres; the origin is the middle of the summit at its level (162.0 m above
+sea level; game X 664.5, Z -937.4). glTF export turns it Y-up with north at -Z, the game's frame
+(src/world/citygates.ts).
 
 What follows the evidence [V]: the summit, 65 x 35 m long north-south; the clay rampart round it, 4 m high and
 17 m wide at the base; a timber wall on the crest, 4 m high (the assumed minimum), clay-plastered outside (the
 last of the three walls was plastered).
-Conjecture [U]: the rampart outside the summit's edge rather than on it; the wall built as log cribs (tarasai)
-with a roofed gallery; the gate tower on the south, towards the plateau; the log houses inside; the hill's shape
-below the summit (no LiDAR reaches it yet); the Vilnia's line at the foot.
+The summit's place, turn and level, and the hill below it, are today's ground from the 2019 LiDAR
+(data/kalnai_ground.npz, from tools/lidar/hills_grid.py): the 161 m contour is a 64 x 31 m oblong turned 13 degrees
+west of north, centred 17 m south of OSM's peak point [V today's ground].
+Conjecture [U]: the summit levelled at 162.0 m (today it tilts 2 m north, under the 1989 monument's platform); the
+rampart outside the summit's edge rather than on it; the wall built as log cribs (tarasai) with a roofed gallery;
+the gate tower on the south, towards the plateau; the log houses inside.
 """
 import bpy, bmesh, math, os, random, sys
+import numpy as np
 from mathutils import Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -94,10 +99,12 @@ MAT = {
 # ------------------------------------------------------------------------------------------------ mesh builders
 class Builder:
     """Collects one object's geometry: shared vertices, faces with per-corner UVs and a material slot each."""
-    def __init__(self, name):
+    def __init__(self, name, summit_axes=False):
         self.name, self.v, self.f, self.uv, self.mat = name, [], [], [], []
         self.slots = []
+        self.axes = summit_axes          # vertices given in the summit's own axes (loc), turned into the model's
     def vert(self, p):
+        if self.axes: p = (*wld(p[0], p[1]), p[2])
         self.v.append(tuple(p)); return len(self.v) - 1
     def face(self, idx, uvs, mat):
         if mat not in self.slots: self.slots.append(mat)
@@ -215,7 +222,50 @@ def strip(b, pts_a, pts_b, mat, vscale=1.0, flip=False):
         s += seg
 
 # --------------------------------------------------------------------------------------------------------- the plan
-A, B, R = 17.5, 32.5, 12.0          # the summit: half-width (E-W), half-length (N-S), corner radius [V size; corners U]
+A, B, R = 17.5, 32.5, 12.0          # the summit: half-width, half-length (along its axis), corner radius [V size; corners U]
+SUMMIT = (664.5, -937.4, 162.0)     # its middle (game X, Z) and level, m above sea level [V LiDAR 2019; level U]
+TURN = math.radians(12.9)           # its long axis, west of north [V LiDAR 2019]
+_ct, _st = math.cos(TURN), math.sin(TURN)
+def loc(x, y):
+    """Model (x east, y north) to the summit's own axes (y along its length)."""
+    return x * _ct + y * _st, -x * _st + y * _ct
+def wld(x, y):
+    return x * _ct - y * _st, x * _st + y * _ct
+
+# today's ground [V]: grids of the LiDAR's ground points (tools/lidar/hills_grid.py), heights relative to the
+# summit's level: 1 m round Three Crosses Hill, 2 m over all the hills
+OFF_E, OFF_N = 583000 + SUMMIT[0], 6061000 - SUMMIT[1]          # model (x, y) -> (E, N)
+def _grid(name):
+    z = np.load(os.path.join(HERE, 'data', name))
+    e0, n0 = (float(v) for v in z['origin'])
+    return dict(z=z['z'].astype(np.float64) / 10 + 60 - SUMMIT[2], w=z['water'], e0=e0, n0=n0, c=float(z['cell']))
+GRIDS = [_grid('kreivoji_ground.npz'), _grid('kalnai_ground.npz')]          # finest first
+WMASK = GRIDS[1]['w']
+
+def _sample(gd, x, y):
+    ny, nx = gd['z'].shape
+    u = (x + OFF_E - gd['e0']) / gd['c'] - 0.5; v = (y + OFF_N - gd['n0']) / gd['c'] - 0.5
+    inside = (u >= 1) & (u <= nx - 2) & (v >= 1) & (v <= ny - 2)
+    u = np.clip(u, 0, nx - 1.001); v = np.clip(v, 0, ny - 1.001)
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int); fu, fv = u - i, v - j
+    Z = gd['z']
+    return Z[j, i] * (1 - fu) * (1 - fv) + Z[j, i + 1] * fu * (1 - fv) + Z[j + 1, i] * (1 - fu) * fv + Z[j + 1, i + 1] * fu * fv, inside
+
+def lidar_np(x, y):
+    """Bilinear ground height at model points (numpy arrays): the finest grid that reaches each point."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    fine, inside = _sample(GRIDS[0], x, y)
+    coarse, _ = _sample(GRIDS[1], x, y)
+    return np.where(inside, fine, coarse)
+
+def lidar(x, y):
+    return float(lidar_np(np.array([x]), np.array([y]))[0])
+
+def water_np(x, y):
+    gd = GRIDS[1]; ny, nx = gd['z'].shape
+    u = np.clip(np.round((np.asarray(x) + OFF_E - gd['e0']) / gd['c'] - 0.5).astype(int), 0, nx - 1)
+    v = np.clip(np.round((np.asarray(y) + OFF_N - gd['n0']) / gd['c'] - 0.5).astype(int), 0, ny - 1)
+    return WMASK[v, u]
 
 def edge_wobble(x, y):
     """How far the summit's true edge lies outside the regular rounded rectangle here: a slow, hand-made
@@ -223,8 +273,9 @@ def edge_wobble(x, y):
     return 1.7 * noise.noise(Vector((x / 22, y / 22, 7.7))) + 0.6 * noise.noise(Vector((x / 9, y / 9, 2.9)))
 
 def sdf(x, y):
-    """Signed distance from the summit's edge (an irregular rounded rectangle): negative inside."""
-    return sdf_regular(x, y) - edge_wobble(x, y)
+    """Signed distance from the summit's edge (an irregular rounded rectangle): negative inside. Model coordinates."""
+    lx, ly = loc(x, y)
+    return sdf_regular(lx, ly) - edge_wobble(lx, ly)
 
 def sdf_regular(x, y):
     qx, qy = abs(x) - (A - R), abs(y) - (B - R)
@@ -248,75 +299,43 @@ def rr_path(off, step=1.2, gap=0.0):
     line((a, b + r, 0), (-a, b + r, 0)); arc(-a, b, math.pi / 2)
     line((-a - r, b, 0), (-a - r, -b, 0)); arc(-a, -b, math.pi)
     line((-a, -b - r, 0), (-gap, -b - r, 0)); pts.append(Vector((-gap, -b - r, 0)))
-    return pts
+    return [Vector((*wld(p.x, p.y), 0)) for p in pts]
 
 def ss(t):
     t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)
 
-# The hill below the summit, by direction: how far it drops (H) and over what distance (L). [U] Steep to the Vilnia
-# (west) and the Neris (north); a saddle to Karigailos and Stalo (east); the plateau south of Three Crosses.
-SLOPES = [(0, 24, 60), (45, 50, 85), (90, 60, 105), (135, 62, 75), (180, 63, 55), (225, 52, 75), (270, 17, 55), (315, 26, 70)]
-def slope_params(th):
-    deg = math.degrees(th) % 360
-    for i in range(len(SLOPES)):
-        a0, h0, l0 = SLOPES[i]; a1, h1, l1 = SLOPES[(i + 1) % len(SLOPES)]
-        a1e = a1 if a1 > a0 else a1 + 360
-        if a0 <= deg < a1e:
-            t = ss((deg - a0) / (a1e - a0))
-            return h0 + (h1 - h0) * t, l0 + (l1 - l0) * t
-    return SLOPES[0][1], SLOPES[0][2]
-
-RIDGES = [math.radians(a) for a in (45, 90, 135)]      # ridges 10 m wide running off NE, N, NW [V today's survey]
-def hill(x, y):
-    d = sdf(x, y)
-    t = max(0.0, d - 8.0)
-    if t <= 0: return 0.0
-    H, L = slope_params(math.atan2(y, x))
-    u = t / L
-    f = 1 - (1 + 4 * u) * math.exp(-4 * u)
-    for a in RIDGES:
-        dx, dy = math.cos(a), math.sin(a)
-        along = x * dx + y * dy
-        if along <= 0: continue
-        perp = abs(x * dy - y * dx)
-        f *= 1 - 0.28 * math.exp(-(perp / 7.0) ** 2) * ss(t / 18)
-    return -H * f
-
 def rampart(d):
-    """The clay rampart: 4 m high, 17 m at the base [V]; outside the summit's edge [U]. A steep inner slope (2.5 m)
-    and a crest 7.5 m wide, room for the wall's cribs and the lean-to rooms against them."""
-    if d <= 0 or d >= 17: return 0.0
+    """The clay rampart: 4 m high, 17 m at the base [V]; outside the summit's edge [U]. A steep inner slope (2.5 m),
+    a crest 7.5 m wide (room for the wall's cribs and the lean-to rooms against them), and an outer face that runs
+    down until it meets the hill."""
+    if d <= 0: return -1e9
     if d < 2.5: return 4 * ss(d / 2.5)
     if d < 10: return 4.0
-    return 4 * (1 - ss((d - 10) / 7))
+    return 4.0 - 0.75 * (d - 10) - 0.04 * (d - 10) ** 2
 
 ROAD_HALF = 1.9
-RIVER_X = -85.0                      # the Vilnia, ~80 m west of the summit, flowing north (the map page) [U line]
+RIVER_X = -1e9                       # no river inside the model's 160 m: the Vilnia runs 220 m west [V]
+def in_road(x, y):
+    """On the road up from the plateau: through the gate and down the rampart's outer face, 30 m."""
+    lx, ly = loc(x, y)
+    return -70 < ly < -30 and abs(lx) < ROAD_HALF + 0.4, lx, ly
+
 def height(x, y):
+    """Today's ground [V], with the summit levelled [U] and the rampart round it."""
     d = sdf(x, y)
-    h = hill(x, y) + rampart(d)
-    amp = ss((d - 14) / 25)
-    # gullies and spurs on the slopes, a few metres deep, and small lumps
-    h += amp * (3.5 * noise.noise(Vector((x / 45, y / 45, 0.3))) + 1.2 * noise.noise(Vector((x / 16, y / 16, 1.7))) + 0.3 * noise.noise(Vector((x / 5, y / 5, 3.3))))
-    # gullies running down the steep slopes, as rain cuts them in clay; deeper where the hill falls further [U]
-    H, _ = slope_params(math.atan2(y, x))
-    r = math.hypot(x, y); th = math.atan2(y, x)
-    g = max(0.0, 1 - abs(noise.noise(Vector((math.cos(th) * 7.5, math.sin(th) * 7.5, r / 75)))) * 2.2) ** 3
-    h -= 7.0 * (H / 63) ** 2 * ss((d - 16) / 22) * g * ss((h + 60) / 8)
-    if d < 0: h += 0.08 * noise.noise(Vector((x / 6, y / 6, 4.1)))
-    if y < -30:                      # the road up from the plateau, through the rampart under the gate tower
-        w = 1 - ss((abs(x) - ROAD_HALF) / 0.6)
-        if w > 0:
-            road = hill(0.0, y) + 0.4 * ss((-y - 60) / 40) * noise.noise(Vector((0, y / 20, 2.2)))
-            h = h * (1 - w) + road * w
-    rx = abs(x - RIVER_X)
-    if rx < 30:
-        bank = -63.4 + 0.22 * max(0.0, rx - 7) ** 1.25
-        h = min(h, bank)
+    g = lidar(x, y)
+    if d <= 0:
+        return 0.08 * noise.noise(Vector((x / 6, y / 6, 4.1)))
+    base = g * ss(d / 9)             # the summit's level eases into the slope
+    h = max(base, rampart(d))
+    road, lx, ly = in_road(x, y)
+    if road:                         # the road up from the plateau, through the rampart under the gate tower
+        w = 1 - ss((abs(lx) - ROAD_HALF) / 0.6)
+        h = h * (1 - w) + base * w
     return h
 
 def is_yard(x, y):
-    return sdf(x, y) < 0.3 or (y < -30 and abs(x) < ROAD_HALF + 0.4)
+    return sdf(x, y) < 0.3 or in_road(x, y)[0]
 
 # --------------------------------------------------------------------------------------------------------- the hill
 RADIUS, FLOOR = 160.0, -82.0
@@ -367,7 +386,7 @@ def build_terrain():
     if '--no-decimate' not in argv:
         # thin the slopes; keep the summit and the rampart whole, so the yard's edge stays clean
         vg = ob.vertex_groups.new(name='keep')
-        keep = [i for i, v in enumerate(b.v) if sdf(v[0], v[1]) < 20 or (v[1] < -30 and abs(v[0]) < 6)]
+        keep = [i for i, v in enumerate(b.v) if sdf(v[0], v[1]) < 20 or (in_road(v[0], v[1])[0] and sdf(v[0], v[1]) < 60)]
         vg.add(keep, 1.0, 'REPLACE')
         # the ratio is of the whole mesh: count the kept part in, or the rest collapses to nothing to pay for it
         f = len(keep) / len(b.v)
@@ -403,7 +422,7 @@ def offset_path(path, off):
         a = path[max(i - 1, 0)]; c = path[min(i + 1, len(path) - 1)]
         t = (c - a); t.z = 0; t.normalize()
         n = Vector((t.y, -t.x, 0))          # right of a counter-clockwise path: outwards
-        out.append(p + n * (off - CREST + edge_wobble(p.x, p.y)))
+        out.append(p + n * (off - CREST + edge_wobble(*loc(p.x, p.y))))
     return out
 
 def along(pts, spacing, start):
@@ -591,8 +610,12 @@ def house(b, cx, cy, w, l, rot, wall_h=2.5, pitch=42, door_side='s', z0=None):
     # a floor plate under the bottom course so the house sits on the ground
     b.box(((P(0, 0, 0).x), P(0, 0, 0).y, z0 - 0.1), (w, l, 0.3), 'logs', rot=rot, faces=('+z',))
 
+def hl(x, y):
+    """height() at a point given in the summit's own axes."""
+    return height(*wld(x, y))
+
 def build_houses():
-    b = Builder('kp_houses')
+    b = Builder('kp_houses', summit_axes=True)
     # (x, y, w, l, rotation deg, wall height, door side) — the lord's hall at the north, rows along the walls [U]
     layout = [
         (0.0, 19.0, 9.0, 13.0, 0, 3.3, 's'),
@@ -601,9 +624,10 @@ def build_houses():
         (8.5, 22.5, 4.0, 4.0, 4, 2.2, 's'), (-9.0, 21.0, 4.5, 6.5, -4, 2.3, 'e'),
     ]
     for x, y, w, l, rdeg, wh, door in layout:
-        house(b, x, y, w, l, math.radians(rdeg), wh, 44 if w < 7 else 40, door)
+        z0 = min(hl(x + dx, y + dy) for dx in (-w / 2, w / 2) for dy in (-l / 2, l / 2)) - 0.1
+        house(b, x, y, w, l, math.radians(rdeg), wh, 44 if w < 7 else 40, door, z0=z0)
     # the well: a log crib, a post and a sweep [U]
-    z = height(1.5, -6) - 0.05
+    z = hl(1.5, -6) - 0.05
     log_frame(b, 1.5, -6, 1.5, 1.5, z, z + 0.85, 0.3, r=0.11, over=0.2)
     b.box((1.5, -6, z + 0.5), (1.1, 1.1, 0.02), 'dark', rot=0.3, faces=('+z',))
     post = Vector((3.4, -5.0, z))
@@ -611,17 +635,17 @@ def build_houses():
     log(b, post + Vector((2.6, 1.0, 1.4)), post + Vector((-2.4, -1.1, 4.6)), 0.07, sides=5)
     # a woodpile and a cart-less yard: a few logs stacked by the hall [U]
     for k in range(6):
-        zz = height(-5.5, 13.5) + 0.12 + 0.22 * (k // 3)
+        zz = hl(-5.5, 13.5) + 0.12 + 0.22 * (k // 3)
         x0 = -6.6 + 0.24 * (k % 3) + 0.12 * (k // 3)
         log(b, (x0, 12.5, zz), (x0, 14.5, zz), 0.11, sides=6)
     return b.build()
 
 def build_gate():
     """The gate tower over the road through the rampart, on the south side [U]."""
-    b = Builder('kp_gate')
+    b = Builder('kp_gate', summit_axes=True)
     cy = -(B + CREST) - edge_wobble(0, -(B + CREST))      # on the crest line, at the south
     w, l = 2 * GATE_HALF + 0.3, 6.6
-    z0 = height(0, cy) - 0.2
+    z0 = hl(0, cy) - 0.2
     opening = 3.2
     P = log_frame(b, 0, cy, w, l, z0, z0 + 11.3, 0.0, r=0.17,
                   openings=[('s', w / 2 - 1.5, w / 2 + 1.5, z0 + opening), ('n', w / 2 - 1.5, w / 2 + 1.5, z0 + opening)])
@@ -673,7 +697,7 @@ if WHOLE:
     exec(compile(open(os.path.join(HERE, 'kreivoji_visa.py')).read(), 'kreivoji_visa.py', 'exec'))
     objects = build_whole()
 else:
-    objects = [build_terrain(), build_water(), build_wall(), build_houses(), build_gate()]
+    objects = [build_terrain(), build_wall(), build_houses(), build_gate()]
 
 if not bpy.app.background:
     print('kreivoji_pilis: built in the scene "Kreivoji pilis" (no export from the UI)')

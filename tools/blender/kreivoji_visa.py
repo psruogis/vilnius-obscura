@@ -5,8 +5,8 @@ the citadel's height() are that script's), and exports public/assets/models/krei
 
     blender -b -P tools/blender/kreivoji_pilis.py -- --whole
 
-The ground is today's, from the national LiDAR (tools/lidar/hills_grid.py -> data/kalnai_ground.npz), except round
-the summit, where the citadel's rampart and yard from the main script are blended into it. The works follow the
+The ground is today's, from the national LiDAR (tools/lidar/hills_grid.py -> data/kalnai_ground.npz), as in the main
+script, which also stands the citadel's levelled summit and rampart on it. The works follow the
 reconstruction drawing as traced on the real hills (docs/research/kreivoji-pilis.md §3-4): the outer wall with its
 towers, the inner wall, the spur, Bekešo Hill's ring, the round fort on Gedimino kapo kalnas, the walled way down to
 a bridge over the Vilnia, the second bridge at the south end, the houses in the outer bailey and outside by the
@@ -16,57 +16,24 @@ same section as the citadel's (log cribs, a roofed gallery, clay daub outside), 
 Adapted from the drawing [U]: its citadel outline (165 x 80 m) is wider than the summit the digs give (65 x 35 m),
 so here the summit keeps the main script's citadel and the drawing's outline becomes a lower ring on the slopes,
 pushed out to clear the rampart; the front wall on the west slope merges with that ring; the walled way starts at it.
-Frame: as the main script (origin the summit's middle at 163.6 m, X east, Y north). Game frame (X, Z): G() below.
+Frame: as the main script (origin the summit's middle at its level, 162.0 m; X east, Y north). Game frame: G() below.
 """
 import numpy as np
 
 MAT['cabin'] = material('kv_cabin', 'weathered_planks', (1.55, 1.12, 0.74), normal=1.4)    # log walls, courses as boards
 MAT['trodden'] = material('kv_trodden', 'grass_ground', (0.62, 0.6, 0.38))                # the bailey's yards: worn grass
 
-SUMMIT = (659.0, -954.0, 163.6)                    # game X, game Z, height above sea level [V OSM / VLE]
 def G(X, Z):
     """Game frame (X = E - 583000, Z = -(N - 6061000)) to this model's frame."""
     return Vector((X - SUMMIT[0], -(Z - SUMMIT[1]), 0))
 
-# ------------------------------------------------------------------------------------------- today's ground [V]
-_npz = np.load(os.path.join(HERE, 'data', 'kalnai_ground.npz'))
-GZ = _npz['z'].astype(np.float64) / 10 + 60 - SUMMIT[2]        # metres relative to the summit, row 0 south
-GM = _npz['measured']
-GE0, GN0 = (float(v) for v in _npz['origin']); GCELL = float(_npz['cell'])
-GNY, GNX = GZ.shape
-OFF_E, OFF_N = 583000 + SUMMIT[0], 6061000 - SUMMIT[1]          # model (x, y) -> (E, N)
-
-def lidar_np(x, y):
-    """Bilinear ground height at model points (numpy arrays)."""
-    u = (np.asarray(x) + OFF_E - GE0) / GCELL - 0.5; v = (np.asarray(y) + OFF_N - GN0) / GCELL - 0.5
-    u = np.clip(u, 0, GNX - 1.001); v = np.clip(v, 0, GNY - 1.001)
-    i, j = np.floor(u).astype(int), np.floor(v).astype(int); fu, fv = u - i, v - j
-    return (GZ[j, i] * (1 - fu) * (1 - fv) + GZ[j, i + 1] * fu * (1 - fv) + GZ[j + 1, i] * (1 - fu) * fv + GZ[j + 1, i + 1] * fu * fv)
-
-def lidar(x, y):
-    return float(lidar_np(np.array([x]), np.array([y]))[0])
-
-# Water: today's Neris and Vilnia, as hills_grid.py found and traced them in the scan [V today's course; U in 1390]
-WMASK = _npz['water']
-
-def water_np(x, y):
-    u = np.clip(np.round((np.asarray(x) + OFF_E - GE0) / GCELL - 0.5).astype(int), 0, GNX - 1)
-    v = np.clip(np.round((np.asarray(y) + OFF_N - GN0) / GCELL - 0.5).astype(int), 0, GNY - 1)
-    return WMASK[v, u]
-
-RIVER_X = -1e9                            # the main script's stand-in Vilnia: not used here
-citadel_height = height                   # the main script's summit, rampart and road
-
-def blend_w(d):
-    return min(1.0, max(0.0, (d - 15.0) / 26.0)) ** 2 * (3 - 2 * min(1.0, max(0.0, (d - 15.0) / 26.0)))
+# Today's ground and water [V], loaded by the main script (lidar(), water_np()). Its height() already stands the
+# citadel's summit and rampart on that ground; beyond them it is the ground, and the rivers' cells sit 1.6 m lower.
+citadel_height = height
 
 def height(x, y):
-    """The citadel's ground near the summit, today's ground beyond, blended across the upper slopes."""
-    d = sdf(x, y)
-    w = blend_w(d)
-    if w >= 1.0: return lidar(x, y) - (1.6 if water_np(x, y) else 0.0)
-    hc = citadel_height(x, y)
-    return hc if w <= 0 else hc * (1 - w) + lidar(x, y) * w
+    if sdf(x, y) < 40: return citadel_height(x, y)
+    return lidar(x, y) - (1.6 if water_np(x, y) else 0.0)
 
 # --------------------------------------------------------------------------------------------- the plan [U]
 # The drawing traced on the real hills (game frame), docs/research/kreivoji-pilis.md §3.
@@ -132,7 +99,8 @@ PC = 2.0                                                      # the planning gri
 PXS = np.arange(-340.0, 455.0 + 1e-6, PC); PYS = np.arange(-400.0, 300.0 + 1e-6, PC)
 _PX, _PY = np.meshgrid(PXS, PYS)
 HP = lidar_np(_PX, _PY) - 1.6 * water_np(_PX, _PY)
-_qx, _qy = np.abs(_PX) - (A - R), np.abs(_PY) - (B - R)
+_lx, _ly = loc(_PX, _PY)
+_qx, _qy = np.abs(_lx) - (A - R), np.abs(_ly) - (B - R)
 SDP = np.hypot(np.maximum(_qx, 0), np.maximum(_qy, 0)) + np.minimum(np.maximum(_qx, _qy), 0) - R
 for _j, _i in zip(*np.nonzero(SDP < 48)): HP[_j, _i] = height(float(_PX[_j, _i]), float(_PY[_j, _i]))
 WP = water_np(_PX, _PY)
@@ -579,7 +547,8 @@ def build_ground(houses):
     W = water_np(X, Y)
     Hz = Hz - 1.6 * W
     # the citadel's ground where it counts: compute exactly only near the summit
-    qx, qy = np.abs(X) - (A - R), np.abs(Y) - (B - R)
+    lx, ly = loc(X, Y)
+    qx, qy = np.abs(lx) - (A - R), np.abs(ly) - (B - R)
     sd = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - R
     for j, i in zip(*np.nonzero(sd < 48)):
         Hz[j, i] = height(float(X[j, i]), float(Y[j, i]))

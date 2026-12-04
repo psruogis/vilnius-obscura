@@ -110,3 +110,9 @@ curl -o cache/hierarchy.bin https://lidar.chgf.vu.lt/lt-lidar-data/76_32/potree_
 - The volunteer mirror might go away. If so, try the vplanas LAS tiles above first; they need no login.
 - The official route is geoportal.lt → "Lidar_DR_LT … parsisiuntimas". It needs you to sign in to geoportal.lt through the Elektroniniai valdžios vartai (Lithuanian e-ID or bank login) and then download sheet **76/32**, or its 1 km / 250 m sub-sheets around 76/32-086 and 76/32-0332.
 - Put the LAZ files in `cache/`, and we can swap `fetch_potree.py` for a laspy reader.
+
+## Three Crosses Hill at 1 m (2026-12-04)
+
+`python3 hills_grid.py --citadel` grids the same cached tiles at 1 m over the 450 m square round Three Crosses Hill
+(E 583450–583900, N 6061750–6062200) into `tools/blender/data/kreivoji_ground.npz` (0.16 MB). The citadel's model
+uses it where it reaches, and the 2 m grid beyond it.
