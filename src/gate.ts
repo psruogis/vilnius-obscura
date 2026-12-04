@@ -170,10 +170,29 @@ GATES.kreivoji = {
   },
   labels: { drawing: 'From the Upper Castle', gate: 'The gate', yard: 'Inside', wall: 'The wall', hill: 'The hill', above: 'From above' },
 };
+// The static build turns a GLB into glTF JSON with its buffer as a data: URI (some hosts serve only web media types),
+// but a claude.ai artifact may not fetch data: URIs, which is how GLTFLoader reads that buffer. So decode it here and
+// hand the loader a GLB again. A GLB (magic 'glTF') passes through.
+const asGlb = (buf: ArrayBuffer): ArrayBuffer => {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0x67 && b[1] === 0x6c && b[2] === 0x54 && b[3] === 0x46) return buf;
+  const gltf = JSON.parse(new TextDecoder().decode(b));
+  const uri: string = gltf.buffers[0].uri, raw = atob(uri.slice(uri.indexOf(',') + 1));
+  delete gltf.buffers[0].uri;
+  const pad = (n: number) => (n + 3) & ~3;
+  const json = new TextEncoder().encode(JSON.stringify(gltf)), jl = pad(json.length), bl = pad(raw.length);
+  const out = new Uint8Array(12 + 8 + jl + 8 + bl), v = new DataView(out.buffer);
+  v.setUint32(0, 0x46546c67, true); v.setUint32(4, 2, true); v.setUint32(8, out.length, true);
+  v.setUint32(12, jl, true); v.setUint32(16, 0x4e4f534a, true);            // 'JSON'
+  out.set(json, 20); out.fill(0x20, 20 + json.length, 20 + jl);
+  v.setUint32(20 + jl, bl, true); v.setUint32(24 + jl, 0x004e4942, true);  // 'BIN'
+  for (let i = 0, o = 28 + jl; i < raw.length; i++) out[o + i] = raw.charCodeAt(i);
+  return out.buffer;
+};
 const loadModel = async (d: GateDef) => {
   const url = d.model!;
   d.model = undefined;                                           // once
-  const gltf = await new GLTFLoader().parseAsync(await (await fetch(url)).arrayBuffer(), url.replace(/[^/]*$/, ''));
+  const gltf = await new GLTFLoader().parseAsync(asGlb(await (await fetch(url)).arrayBuffer()), url.replace(/[^/]*$/, ''));
   gltf.scene.traverse(o => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
