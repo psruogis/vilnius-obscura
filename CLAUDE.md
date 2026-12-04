@@ -17,7 +17,7 @@ looks bad. Their design hours are the scarce resource.
 
 ```bash
 node tools/dev-server.mjs      # http://localhost:5173 ; ?weather=clear for the dry morning, ?gate=ghost
-                               # /gates (or /gate.html): the gates' models on their own (#rudninkai, #trakai, ..., #kreivoji the Crooked Castle); vilnius.gg/gates
+                               # /gates (or /gate.html): the gates' models on their own (#rudninkai, #trakai, ..., #kreivoji the Crooked Castle, #kalnai the whole castle); vilnius.gg/gates
 node tools/build-static.mjs    # dist/ (about 41 MB, 8 of it music)
 ```
 

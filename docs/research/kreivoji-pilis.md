@@ -127,7 +127,7 @@ their sources are in `docs/gates.md` §1–2 and `src/world/citygates.ts`; nothi
 ## 6. The model (2026-12-04)
 
 `tools/blender/kreivoji_pilis.py` builds the citadel in Blender 4.2 from code and exports
-`public/assets/models/kreivoji_pilis.glb` (7 MB, WebP textures inside, about 125,000 triangles). It is shown on its
+`public/assets/models/kreivoji_pilis.glb` (7 MB, WebP textures inside, about 150,000 triangles). It is shown on its
 own at `vilnius.gg/gates#kreivoji` (`src/gate.ts`), at its summit's place, with six views: from the Upper Castle,
 the gate, inside, the wall, the hill, from above. It follows the evidence (Kontrimas's one citadel), not the drawing:
 
@@ -149,13 +149,45 @@ the gate, inside, the wall, the hill, from above. It follows the evidence (Kontr
   the script in Blender's Text Editor and Run Script: it builds in a new scene, "Kreivoji pilis", leaving the open
   file alone, and exports nothing.
 
+### The whole castle after Lasavickas (2026-12-04)
+
+`blender -b -P tools/blender/kreivoji_pilis.py -- --whole` adds `tools/blender/kreivoji_visa.py` and exports
+`public/assets/models/kreivoji_pilis_visa.glb` (9 MB, about 165,000 triangles), shown at `vilnius.gg/gates#kalnai` as
+"The whole castle", with six views (from the Upper Castle, the citadel, the bailey, the walled way, Bekešo Hill, from
+above). It is Lasavickas's castle as traced in §3, set on the real hills. **All of it is conjecture [U]**, and Kontrimas
+rejects a castle this size (§2); the card says so.
+
+- **Ground:** today's, from 20 of Vilnius city's 250 m LiDAR tiles (2019 survey, CC BY 4.0), reduced by
+  `tools/lidar/hills_grid.py` to a 2 m grid (`tools/blender/data/kalnai_ground.npz`) over E 583250–584250,
+  N 6061250–6062500. [V] for today's ground. It is not the ground of 1390: the 1841 flood took Bekešo's summit (§2),
+  17th–19th c. earthworks and the park's roads and paths cut the slopes, and the Vilnia runs in today's channel. [U]
+- **Water:** the Neris where the scan has no ground points below 92 m; the Vilnia along a centre line read off the
+  grid by eye (its channel is in the scan as ground, a band 3 m below its banks). Today's courses. [U] for 1390.
+- **The citadel:** the main model's summit, rampart, wall, gate and houses, blended into the LiDAR ground 15–41 m outside
+  the summit's edge. The drawing's citadel outline (about 165 × 80 m) is wider than the summit of the digs, so it becomes
+  a lower ring on the slopes, pushed out to 27 m beyond the summit's edge, with towers at its corners and a gate tower
+  where the road from the plateau comes up. The drawing's front wall on the west slope merges with that ring. [U]
+- **The outer works, as traced (§3):** the outer wall from the ring's north-west corner round Stalo to the south bridge,
+  its towers, gates on the north (down to the settlement by the Neris) and the south (the plateau); the inner wall;
+  the spur and the lone tower north-east of it; a ring on Bekešo with a tower; a round fort with a tower on Gedimino kapo
+  kalnas; the walled way, two walls 9 m apart, from the ring down to a bridgehead tower and a timber bridge over the
+  Vilnia towards the Upper Castle; the second bridge where the south wall meets the river. 21 towers and gate towers
+  in all. The walls bow outward between towers, round the hills (the owner's note). [U]
+- **The wall:** the citadel's section (log cribs 3 m thick and 4 m high, a gallery 2 m high under a gable roof, clay
+  daub outside, loopholes), without the lean-to rooms. [U]
+- **Houses:** 185 small log houses, placed by the script on gentle ground in the bailey and outside the south wall by
+  the river, ridges along the slope, some with turf roofs. Their number and plan are invented. [U]
+- **Seen from further off:** the citadel's wall drops its daub ribs and the inner half-logs in this version, and the
+  towers' logs are four-sided, to keep the file small.
+
 ## Open questions
 
 1. Kontrimas et al. 2026 (⁸) is listed but **not yet read**: it may publish the rampart's line or the gate.
 2. Where was the gate? Nothing found; the model puts it on the south, the side with the gentlest approach. [U]
 3. Was the citadel on Three Crosses or on Bekešo? (§2)
 4. Which book is the section drawing (§3) from? Cite book and page.
-5. Extend the LiDAR to the castle hills so the hill can stand in the walk's world as it was in 1900.
+5. The LiDAR now covers the castle hills (`tools/blender/data/kalnai_ground.npz`): the bare hills of 1900 could stand in
+   the walk's world.
 
 ## Sources
 

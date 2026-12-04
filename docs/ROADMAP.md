@@ -67,8 +67,12 @@ reorder freely.
   (`tools/blender/kreivoji_pilis.py` → `public/assets/models/kreivoji_pilis.glb`): the summit, the 4 m clay rampart and a
   clay-plastered timber wall from the sources; the wall's form after S. Lasavickas's section (cribs, a roofed
   fighting gallery, lean-to rooms inside), the gate tower, the log houses and the hill's shape conjecture. On its own
-  at `vilnius.gg/gates#kreivoji`, the viewer's eleventh place. Next: Kontrimas et al. 2026 (blocked by Cloudflare here),
-  and LiDAR over the castle hills so the bare hill of 1900 can stand in the walk's world.
+  at `vilnius.gg/gates#kreivoji`, the viewer's eleventh place. **The whole castle** after Lasavickas followed the same day
+  (`kreivoji_pilis.py --whole`, with `tools/blender/kreivoji_visa.py` → `kreivoji_pilis_visa.glb`, `#kalnai`): the citadel,
+  a lower ring, the outer bailey with 185 houses, 21 towers and gates, Bekešo's ring, a round fort on Gedimino kapo kalnas,
+  the walled way and two bridges over the Vilnia, all conjecture, on today's ground from 20 new LiDAR tiles
+  (`tools/lidar/hills_grid.py`). Next: Kontrimas et al. 2026 (blocked by Cloudflare here); the bare hills of 1900 in the
+  walk's world (the ground grid now reaches them).
 - **Shipping:** GitHub → Vercel. Every push to `main` goes live at https://vilnius.gg.
 - **Faster loading (A0–A4, 2026-10-17):** textures and models download on a worker from page open
   (`src/render/assets.ts`), not after the 9 s world build; textures as WebP (12.5 → 4.6 MB); sounds load after the

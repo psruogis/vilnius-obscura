@@ -28,7 +28,8 @@ TEX = os.path.join(ROOT, 'public', 'assets', 'tex')
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
-OUT = os.path.join(ROOT, arg('--out', 'public/assets/models/kreivoji_pilis.glb'))
+WHOLE = '--whole' in argv          # the whole castle after Lasavickas, over today's hills (kreivoji_visa.py)
+OUT = os.path.join(ROOT, arg('--out', 'public/assets/models/kreivoji_pilis_visa.glb' if WHOLE else 'public/assets/models/kreivoji_pilis.glb'))
 RENDER = arg('--render')
 
 rnd = random.Random(1390)
@@ -366,8 +367,11 @@ def build_terrain():
     if '--no-decimate' not in argv:
         # thin the slopes; keep the summit and the rampart whole, so the yard's edge stays clean
         vg = ob.vertex_groups.new(name='keep')
-        vg.add([i for i, v in enumerate(b.v) if sdf(v[0], v[1]) < 20 or (v[1] < -30 and abs(v[0]) < 6)], 1.0, 'REPLACE')
-        dec = ob.modifiers.new('decimate', 'DECIMATE'); dec.ratio = 0.38
+        keep = [i for i, v in enumerate(b.v) if sdf(v[0], v[1]) < 20 or (v[1] < -30 and abs(v[0]) < 6)]
+        vg.add(keep, 1.0, 'REPLACE')
+        # the ratio is of the whole mesh: count the kept part in, or the rest collapses to nothing to pay for it
+        f = len(keep) / len(b.v)
+        dec = ob.modifiers.new('decimate', 'DECIMATE'); dec.ratio = f + 0.38 * (1 - f)
         dec.vertex_group = 'keep'; dec.invert_vertex_group = True; dec.vertex_group_factor = 1000.0
     return ob
 
@@ -428,8 +432,8 @@ def build_wall():
         a_ = outer[max(i - 1, 0)]; c = outer[min(i + 1, len(outer) - 1)]
         t = (c - a_); t.z = 0; t.normalize(); nrm_out.append(Vector((t.y, -t.x, 0)))
     rows, z = [], BASE_Z - 0.6
-    while z < EAVE - 1e-6:
-        rows.append(z); z += 0.15
+    while z < EAVE - 1e-6:                         # in the whole castle, seen from further off: fewer rows, no ribs
+        rows.append(z); z += 0.15 if not WHOLE else 0.8
     rows.append(EAVE)
     def row(z):
         rib = 0.5 + 0.5 * math.cos(2 * math.pi * (z - BASE_Z) / 0.3) if BASE_Z < z < EAVE - 0.1 else 0.5
@@ -449,7 +453,7 @@ def build_wall():
     strip(b, at(inner, BASE_Z), at(inner, EAVE), 'logs')
     r = 0.15
     z = 6.75 + r
-    while z < EAVE - 0.05:
+    while z < EAVE - 0.05 and not WHOLE:
         log_path(b, at(inner, z), r, sides=4, half=True, normal_sign=1.0)
         z += 2 * r * 0.97
     # small windows of the gallery, towards the yard, and the posts of its frame
@@ -475,7 +479,7 @@ def build_wall():
     front = offset_path(path, LT)
     strip(b, at(front, BASE_Z), at(front, LT_TOP), 'logs')
     z = BASE_Z + 0.1 + r
-    while z < LT_TOP - 0.05:
+    while z < LT_TOP - 0.05 and not WHOLE:
         log_path(b, at(front, z), r, sides=4, half=True, normal_sign=1.0)
         z += 2 * r * 0.97
     bay = 3.6
@@ -517,7 +521,7 @@ def build_wall():
     return b.build()
 
 # ---------------------------------------------------------------------------------------------- log buildings [U]
-def log_frame(b, cx, cy, w, l, z0, z1, rot=0.0, r=0.16, openings=(), over=0.32):
+def log_frame(b, cx, cy, w, l, z0, z1, rot=0.0, r=0.16, openings=(), over=0.32, sides=7, caps=True):
     """Log walls w (along local x) by l (local y), courses crossing at notched corners. openings: (side, u0, u1,
     zt) cut out of the courses below zt; side is 'n','s','e','w', u along the side from its local -x/-y end."""
     c, s = math.cos(rot), math.sin(rot)
@@ -535,7 +539,7 @@ def log_frame(b, cx, cy, w, l, z0, z1, rot=0.0, r=0.16, openings=(), over=0.32):
                 for u0, u1 in cuts: segs.append((a, u0)); a = u1
                 segs.append((a, span[1]))
                 for a0, a1 in segs:
-                    if a1 - a0 > 0.2: log(b, P(a0, y, zz), P(a1, y, zz), r)
+                    if a1 - a0 > 0.2: log(b, P(a0, y, zz), P(a1, y, zz), r, sides=sides, caps=caps)
             else:
                 x = -hw if side == 'w' else hw; span = (-hl - over, hl + over)
                 cuts = sorted((o[1] - hl, o[2] - hl) for o in openings if o[0] == side and zz < o[3])
@@ -543,7 +547,7 @@ def log_frame(b, cx, cy, w, l, z0, z1, rot=0.0, r=0.16, openings=(), over=0.32):
                 for u0, u1 in cuts: segs.append((a, u0)); a = u1
                 segs.append((a, span[1]))
                 for a0, a1 in segs:
-                    if a1 - a0 > 0.2: log(b, P(x, a0, zz), P(x, a1, zz), r)
+                    if a1 - a0 > 0.2: log(b, P(x, a0, zz), P(x, a1, zz), r, sides=sides, caps=caps)
         z += 2 * r * 0.96
     return P
 
@@ -665,7 +669,11 @@ def build_gate():
     return b.build()
 
 # ------------------------------------------------------------------------------------------------------------ build
-objects = [build_terrain(), build_water(), build_wall(), build_houses(), build_gate()]
+if WHOLE:
+    exec(compile(open(os.path.join(HERE, 'kreivoji_visa.py')).read(), 'kreivoji_visa.py', 'exec'))
+    objects = build_whole()
+else:
+    objects = [build_terrain(), build_water(), build_wall(), build_houses(), build_gate()]
 
 if not bpy.app.background:
     print('kreivoji_pilis: built in the scene "Kreivoji pilis" (no export from the UI)')

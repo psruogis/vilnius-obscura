@@ -29,6 +29,17 @@ SSL_CERT_FILE=... .venv/bin/python fetch_las_tiles.py --out cache/points_gates.n
 .venv/bin/python extend_heights.py cache/points_gates.npz <each tile's box: E0,N0,E1,N1> ...
 ```
 
+**Extended 2026-12-04** over the castle hills (Kalnų parkas), for the whole Crooked Castle model: 20 more tiles of the
+same 2019 survey, rows 10–14 and columns 13–16 of sheet 76/32 (76_32-0214 to 0217, 0234 to 0237, 0254 to 0257, 0274 to
+0277, 0294 to 0297: the sheet's 250 m tiles are numbered from 1, row by row from its north-west corner, 20 to a row; the
+sheet runs E 580000–585000, N 6060000–6065000), about 2 GB streamed. `hills_grid.py` reduces them to a 2 m ground grid
+with a water mask, written to `tools/blender/data/kalnai_ground.npz` (0.2 MB), not to `ground_grid.json`:
+
+```
+SSL_CERT_FILE=... python3 fetch_las_tiles.py --out cache/points_hills.npz 76_32-0214 76_32-0215 ... 76_32-0297
+python3 hills_grid.py
+```
+
 ## Outputs
 
 | File | What it holds |

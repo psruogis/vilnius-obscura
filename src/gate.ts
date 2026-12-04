@@ -83,7 +83,7 @@ interface Shot { dir: XZ; pitch: number; dist: number; at: [number, number, numb
 interface GateDef {
   name: string; sub: string; note: string; centre: XZ; out: XZ; group: THREE.Group; views: Record<string, Shot>; labels: Record<string, string>;
   /** the switch's label, when not the name without "Gate" */ short?: string;
-  /** a whole hill, not a gate on level ground: no cobbles, a farther reach and fog */ far?: { maxDist: number; fog: number };
+  /** a whole hill, not a gate on level ground: no cobbles, a farther reach and fog */ far?: { maxDist: number; fog: number; shadow?: number };
   /** a model made in Blender, loaded the first time it is shown */ model?: string;
 }
 const GATES: Record<string, GateDef> = {
@@ -156,7 +156,7 @@ GATES.dawn = {
 // The Crooked Castle on Three Crosses Hill, burned in 1390: not a gate, but a lost place like them. Built in Blender
 // (tools/blender/kreivoji_pilis.py), at its summit's place (OSM), its summit at y = 0. docs/research/kreivoji-pilis.md
 GATES.kreivoji = {
-  name: 'Crooked Castle', short: 'Crooked Castle', sub: 'Kreivoji pilis, Vilnius · as it may have stood before 1390',
+  name: 'Crooked Castle', short: 'The citadel', sub: 'Kreivoji pilis, Vilnius · as it may have stood before 1390',
   note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the wall’s form, after S. Lasavickas’s reconstruction of the castle’s first wall (log cribs, a roofed fighting gallery on them, lean-to rooms inside), the gate tower, the log houses, and the hill below the summit. No tower or gate has ever been found.',
   centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis.glb',
   far: { maxDist: 600, fog: 1800 },
@@ -169,6 +169,23 @@ GATES.kreivoji = {
     above: { dir: [0.55, -0.85], pitch: 0.9, dist: 170, at: [0, 0, 0] },
   },
   labels: { drawing: 'From the Upper Castle', gate: 'The gate', yard: 'Inside', wall: 'The wall', hill: 'The hill', above: 'From above' },
+};
+// The whole castle as S. Lasavickas drew it (c. 30 ha over today's Kalnų parkas), on today's ground from the national
+// LiDAR: tools/blender/kreivoji_visa.py, run by kreivoji_pilis.py --whole. Same place and frame as the citadel above.
+GATES.kalnai = {
+  name: 'The whole castle', short: 'Whole castle', sub: 'Kreivoji pilis after S. Lasavickas · a reconstruction, not a finding',
+  note: 'The Crooked Castle as the architect S. Lasavickas drew it: the citadel on Three Crosses Hill, an outer bailey full of houses over the hills to the east, closed by a long wall with towers, Bekešo Hill ringed inside it, a round fort on Gedimino kapo kalnas, and a walled way down to a bridge over the Vilnia towards the Upper Castle. The archaeologist D. Kontrimas finds no evidence for a castle this large, and none of these walls or towers has been found: this is one man’s reading, set on today’s hills from the national LiDAR. The citadel and the wall’s form are the same as in the Crooked Castle view.',
+  centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis_visa.glb',
+  far: { maxDist: 1500, fog: 4000, shadow: 420 },
+  views: {
+    drawing: { dir: [0.18, 1], pitch: 0.34, dist: 640, at: [0, -20, -70] },     // from the Upper Castle hill, looking east, as the drawing
+    citadel: { dir: [0.35, 1], pitch: 0.2, dist: 170, at: [0, -8, 0] },        // the citadel and its lower ring from the west
+    bailey: { dir: [0.75, -0.66], pitch: 0.22, dist: 150, at: [5, -15, -120] }, // the outer bailey's houses
+    way: { dir: [1, 0.25], pitch: 0.18, dist: 190, at: [12, -55, 190] },        // the walled way and the bridge over the Vilnia
+    bekeso: { dir: [1, 0.3], pitch: 0.3, dist: 230, at: [120, -15, -60] },      // Bekešo Hill and the south wall
+    above: { dir: [0.55, -0.85], pitch: 1.05, dist: 950, at: [-30, -40, -60] },
+  },
+  labels: { drawing: 'From the Upper Castle', citadel: 'The citadel', bailey: 'The bailey', way: 'The walled way', bekeso: 'Bekešo Hill', above: 'From above' },
 };
 // The static build turns a GLB into glTF JSON with its buffer as a data: URI (some hosts serve only web media types),
 // but a claude.ai artifact may not fetch data: URIs, which is how GLTFLoader reads that buffer. So decode it here and
@@ -203,7 +220,7 @@ const loadModel = async (d: GateDef) => {
   d.group.add(gltf.scene);
 };
 // the switch runs round the wall: east, north, west, the Gate of Dawn (standing), and the castle the wall never knew
-const ORDER = ['subacius', 'saviour', 'bernardine', 'castle', 'wet', 'tatar', 'vilija', 'trakai', 'rudninkai', 'dawn', 'kreivoji'];
+const ORDER = ['subacius', 'saviour', 'bernardine', 'castle', 'wet', 'tatar', 'vilija', 'trakai', 'rudninkai', 'dawn', 'kreivoji', 'kalnai'];
 for (const d of Object.values(GATES)) { d.group.visible = false; scene.add(d.group); }
 
 // ---- turning it round: yaw and pitch about a target, at a distance; eased toward the goal ----
@@ -281,10 +298,13 @@ const show = (k: string, v: string, jump: boolean) => {
   for (const [key, g] of Object.entries(GATES)) g.group.visible = key === k;
   if (d.model) void loadModel(d).catch(err => { ui.querySelector('.gv-note')!.textContent = `The model did not load (${err}).`; });
   ground.visible = !d.far;
-  (scene.fog as THREE.Fog).far = d.far?.fog ?? 600;
+  Object.assign(scene.fog as THREE.Fog, { near: d.far ? d.far.fog * 0.2 : 120, far: d.far?.fog ?? 600 });
   // the ground, the sun and its shadows follow the gate
   ground.position.set(d.centre[0], 0, d.centre[1]);
-  sun.position.set(d.centre[0] + sunDir.x * 80, sunDir.y * 80, d.centre[1] + sunDir.z * 80);
+  const reach = d.far?.shadow ?? 55;                              // a whole hill needs a wider, farther shadow camera
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 220 + reach * 2.4 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.position.set(d.centre[0] + sunDir.x * (80 + reach), sunDir.y * (80 + reach), d.centre[1] + sunDir.z * (80 + reach));
   sun.target.position.set(d.centre[0], 0, d.centre[1]);
   ui.querySelector('h1')!.textContent = d.name;
   ui.querySelector('.gv-sub')!.textContent = d.sub;
@@ -325,5 +345,6 @@ renderer.setAnimationLoop((t: number) => {
 // DEV: the screenshot tool can pick a gate and a view (window.__gate.view('field', 'rudninkai'))
 if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__gate = {
   view: (name: string, which = gate) => { if (which !== gate) show(which, name, true); else pick(name, true); },
+  look: (v: View) => { spin = false; Object.assign(goal, v); Object.assign(now, { ...v, target: [...v.target] }); },
   renderer, scene, camera,
 };
