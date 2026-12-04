@@ -118,15 +118,174 @@ def spline(pts, closed=False, step=2.0, bow=0.0, centre=None):
     out.append(out[0].copy() if closed else P[-1].copy())
     return out
 
-BAILEY_C = G(780, -950)                    # roughly the middle of the outer bailey: walls bow away from it
-RING = [push_out(p, RING_CLEAR) for p in RING_TRACE]
-RING_PATH = spline(RING, closed=True, step=2.0, bow=0.05, centre=Vector((0, 0, 0)))
-OUTER = [RING[0]] + OUTER_TRACE[1:]
-OUTER_PATH = spline(OUTER, step=2.0, bow=0.06, centre=BAILEY_C)
-INNER_PATH = spline([RING[3]] + INNER_TRACE[1:], step=2.0, bow=0.04, centre=BAILEY_C)
-SPUR_PATH = spline(SPUR_TRACE, step=2.0)
-TOWERS = [RING[0], RING[1], RING[2], RING[3], RING[4], RING[5]] + OUTER_TRACE[1:10] + [SPUR_TRACE[1], WATCH]
-GATE_TOWERS = [G(720, -1114), G(720, -764)]   # [U] north, down to the settlement by the Neris; south, to the plateau
+BAILEY_C = G(780, -950)                    # roughly the middle of the outer bailey: walls face away from it
+
+# ------------------------------------------------------------------------ siting the works on the ground [U]
+# The drawing gives the plan in outline; the walls themselves are put where a builder on these hills would put them.
+# Towers stand on the nearest high point; a wall between two towers keeps to the high ground (ridges, the brows of the
+# slopes) and climbs gently, by a least-cost route over the LiDAR ground that stays within reach of the drawn line;
+# a ring round a hilltop follows a contour, on the hill's shoulder; gates sit where the wall line is lowest (a saddle,
+# where a road can come up); the walled way comes down a spur to the river.
+import heapq
+from numpy.lib.stride_tricks import sliding_window_view
+PC = 2.0                                                      # the planning grid: 2 m
+PXS = np.arange(-340.0, 455.0 + 1e-6, PC); PYS = np.arange(-400.0, 300.0 + 1e-6, PC)
+_PX, _PY = np.meshgrid(PXS, PYS)
+HP = lidar_np(_PX, _PY) - 1.6 * water_np(_PX, _PY)
+_qx, _qy = np.abs(_PX) - (A - R), np.abs(_PY) - (B - R)
+SDP = np.hypot(np.maximum(_qx, 0), np.maximum(_qy, 0)) + np.minimum(np.maximum(_qx, _qy), 0) - R
+for _j, _i in zip(*np.nonzero(SDP < 48)): HP[_j, _i] = height(float(_PX[_j, _i]), float(_PY[_j, _i]))
+WP = water_np(_PX, _PY)
+def _maxfilter(a, k):
+    pad = np.pad(a, k // 2, mode='edge')
+    return sliding_window_view(sliding_window_view(pad, k, axis=0).max(-1), k, axis=1).max(-1)
+TOPS = _maxfilter(HP, 41)                                     # the highest ground within 40 m
+CELL_COST = 1.0 + 0.35 * (TOPS - HP)                          # every metre below the local top costs more
+CELL_COST[WP] = 1e4
+CELL_COST[SDP < 19] = 1e4                                     # not through the citadel's rampart
+
+def pidx(p):
+    return int(round((p.y - PYS[0]) / PC)), int(round((p.x - PXS[0]) / PC))
+def ppt(j, i):
+    return Vector((float(PXS[i]), float(PYS[j]), 0))
+
+def snap_high(p, r=25.0):
+    """The highest dry ground within r of p (a little nearer is preferred)."""
+    j0, i0 = pidx(p); k = int(r / PC)
+    js, is_ = slice(max(j0 - k, 0), j0 + k + 1), slice(max(i0 - k, 0), i0 + k + 1)
+    d = np.hypot(_PX[js, is_] - p.x, _PY[js, is_] - p.y)
+    score = np.where((d <= r) & ~WP[js, is_] & (SDP[js, is_] > 19), HP[js, is_] - 0.04 * d, -1e9)
+    j, i = np.unravel_index(np.argmax(score), score.shape)
+    return ppt(j + js.start, i + is_.start)
+
+def _seg_dist(X, Y, guide):
+    d = np.full(X.shape, np.inf)
+    for a_, c_ in zip(guide[:-1], guide[1:]):
+        dx, dy = c_.x - a_.x, c_.y - a_.y; L2 = dx * dx + dy * dy + 1e-9
+        t = np.clip(((X - a_.x) * dx + (Y - a_.y) * dy) / L2, 0, 1)
+        d = np.minimum(d, np.hypot(X - a_.x - t * dx, Y - a_.y - t * dy))
+    return d
+
+def route(a, c, guide=None, corridor=22.0, margin=60.0):
+    """A least-cost wall line from a to c over the ground: high ground and gentle grades preferred, kept near the
+    drawn line (`guide`, a polyline; a to c by default). Returns points every 2 m, smoothed."""
+    guide = guide or [a, c]
+    xs = [p.x for p in guide] + [a.x, c.x]; ys = [p.y for p in guide] + [a.y, c.y]
+    j0, i0 = pidx(Vector((min(xs) - margin, min(ys) - margin, 0))); j1, i1 = pidx(Vector((max(xs) + margin, max(ys) + margin, 0)))
+    j0, i0 = max(j0, 0), max(i0, 0); j1, i1 = min(j1, len(PYS) - 1), min(i1, len(PXS) - 1)
+    H = HP[j0:j1 + 1, i0:i1 + 1]; C = CELL_COST[j0:j1 + 1, i0:i1 + 1].copy()
+    dg = _seg_dist(_PX[j0:j1 + 1, i0:i1 + 1], _PY[j0:j1 + 1, i0:i1 + 1], guide)
+    C += 0.03 * np.maximum(dg - corridor, 0) ** 2
+    ny, nx = C.shape
+    sa, sc = pidx(a), pidx(c)
+    sa = (min(max(sa[0] - j0, 0), ny - 1), min(max(sa[1] - i0, 0), nx - 1)); sc = (min(max(sc[0] - j0, 0), ny - 1), min(max(sc[1] - i0, 0), nx - 1))
+    C[sa] = min(C[sa], 1.0); C[sc] = min(C[sc], 1.0)          # the ends may be anywhere asked
+    dist = np.full((ny, nx), np.inf); prev = {}
+    dist[sa] = 0; heap = [(0.0, sa)]
+    steps = [(dy, dx, PC * math.hypot(dy, dx)) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    while heap:
+        dcur, (j, i) = heapq.heappop(heap)
+        if (j, i) == sc: break
+        if dcur > dist[j, i]: continue
+        for dy, dx, L in steps:
+            jj, ii = j + dy, i + dx
+            if not (0 <= jj < ny and 0 <= ii < nx): continue
+            grade = abs(H[jj, ii] - H[j, i]) / L
+            nd = dcur + L * (0.5 * (C[j, i] + C[jj, ii]) + 25.0 * grade * grade)
+            if nd < dist[jj, ii]:
+                dist[jj, ii] = nd; prev[(jj, ii)] = (j, i); heapq.heappush(heap, (nd, (jj, ii)))
+    cells, k = [sc], sc
+    while k != sa: k = prev[k]; cells.append(k)
+    pts = [ppt(j + j0, i + i0) for j, i in cells[::-1]]
+    pts[0], pts[-1] = a.copy(), c.copy()
+    # smooth (keeping the ends), then resample every 2 m
+    for _ in range(3):
+        pts = [pts[0]] + [(pts[i - 1] + pts[i] * 2 + pts[i + 1]) / 4 for i in range(1, len(pts) - 1)] + [pts[-1]]
+    return resample(pts, 2.0)
+
+def resample(pts, step):
+    out, acc = [pts[0].copy()], 0.0
+    for p, q in zip(pts[:-1], pts[1:]):
+        L = (q - p).length; t = step - acc
+        while t <= L:
+            out.append(p.lerp(q, t / L)); t += step
+        acc = (acc + L) % step if L > 0 else acc
+        acc = L - (t - step) if L > 0 else acc
+    if (out[-1] - pts[-1]).length > 0.5: out.append(pts[-1].copy())
+    return out
+
+def contour_ring(centre, level_fn, rays=120, r_min=4.0, r_max=60.0, smooth=5):
+    """A closed line round `centre` where the ground falls below level_fn(direction): walked out along rays,
+    smoothed round the ring. Used for walls on a hill's shoulder."""
+    rs = []
+    for k in range(rays):
+        a_ = 2 * math.pi * k / rays; dx, dy = math.cos(a_), math.sin(a_)
+        r, lvl = r_min, level_fn(a_)
+        while r < r_max and height(centre.x + dx * r, centre.y + dy * r) >= lvl: r += 0.75
+        rs.append(r)
+    rs = np.array(rs)
+    for _ in range(smooth): rs = (np.roll(rs, 1) + 2 * rs + np.roll(rs, -1)) / 4
+    pts = [Vector((centre.x + math.cos(2 * math.pi * k / rays) * rs[k], centre.y + math.sin(2 * math.pi * k / rays) * rs[k], 0)) for k in range(rays)]
+    return resample(pts + [pts[0]], 2.0)
+
+def hill_ring(top_guess, radius):
+    """A ring round a hilltop on the contour whose mean distance from the top is about `radius`."""
+    top = snap_high(top_guess, 30.0); htop = height(top.x, top.y)
+    best = None
+    for drop in np.arange(1.0, 14.0, 0.5):
+        rs = []
+        for k in range(24):
+            a_ = 2 * math.pi * k / 24; r = 3.0
+            while r < 60 and height(top.x + math.cos(a_) * r, top.y + math.sin(a_) * r) >= htop - drop: r += 1.0
+            rs.append(r)
+        err = abs(float(np.median(rs)) - radius)
+        if best is None or err < best[0]: best = (err, drop)
+    return top, contour_ring(top, lambda a_: htop - best[1], rays=96, r_max=radius * 2.2)
+
+def on_path(path, p):
+    return min(path, key=lambda q: (q - p).length_squared).copy()
+
+def lowest_near(path, p, reach=60.0):
+    """The lowest point of a wall line within `reach` of p: where a gate would go."""
+    cand = [q for q in path if (q - p).length < reach] or [on_path(path, p)]
+    return min(cand, key=lambda q: height(q.x, q.y)).copy()
+
+def highest_between(path, lo=0.2, hi=0.8):
+    n = len(path); seg = path[int(n * lo):max(int(n * lo) + 1, int(n * hi))]
+    return max(seg, key=lambda q: height(q.x, q.y)).copy()
+
+# the lower ring round the citadel hill: a contour on the hill's shoulder, about 27 m outside the summit's edge
+_ring_level = float(np.median([height(p.x, p.y) for p in [push_out(Vector((math.cos(t) * 50, math.sin(t) * 50, 0)), RING_CLEAR) for t in np.linspace(0, 2 * math.pi, 48)]]))
+RING_PATH = contour_ring(Vector((0, 0, 0)), lambda a_: _ring_level, rays=180, r_min=20.0, r_max=95.0, smooth=8)
+RING_PATH = [push_out(p, 22.0) for p in RING_PATH]              # never on the rampart
+RING_PATH = resample(RING_PATH, 2.0)
+RING = [on_path(RING_PATH, push_out(p, RING_CLEAR)) for p in RING_TRACE]   # its corners, towards the drawn ones
+
+# the outer wall: towers on the high points near the drawn ones, high ground between them
+OUTER_TOWERS = [snap_high(p) for p in OUTER_TRACE[1:10]]
+_south_end = OUTER_TRACE[-1]
+if WP[pidx(_south_end)]:                                        # end on the river's bank, not in it
+    d_ = (OUTER_TOWERS[-1] - _south_end).normalized()
+    while WP[pidx(_south_end)]: _south_end = _south_end + d_ * 1.0
+_outer_pts = [RING[0]] + OUTER_TOWERS + [_south_end]
+OUTER_PATH = []
+for p, q in zip(_outer_pts[:-1], _outer_pts[1:]):
+    OUTER_PATH += route(p, q)[:-1]
+OUTER_PATH.append(_outer_pts[-1].copy())
+INNER_PATH = route(RING[3], OUTER_TOWERS[7], guide=[RING[3]] + INNER_TRACE[1:3] + [OUTER_TOWERS[7]])
+SPUR_END = snap_high(SPUR_TRACE[1])
+SPUR_PATH = route(OUTER_TOWERS[7], SPUR_END)
+WATCH_AT = snap_high(WATCH, 30.0)
+BEKESO_TOP, BEKESO_RING = hill_ring(BEKESO, 18.0)
+KAPO_TOP, KAPO_RING = hill_ring(KAPO, 21.0)
+
+# gates where the line is lowest near the drawn gates; more towers on long stretches, on their high points
+GATE_TOWERS = [lowest_near(OUTER_PATH, G(720, -1114)), lowest_near(OUTER_PATH, G(720, -764))]
+EXTRA = []
+for p, q in zip(_outer_pts[:-1], _outer_pts[1:]):
+    seg = route(p, q)
+    if len(seg) * 2.0 > 130: EXTRA.append(highest_between(seg))
+TOWERS = RING + OUTER_TOWERS + [SPUR_END, WATCH_AT] + EXTRA
 
 def ring_point_towards(target):
     """Where a straight line from the summit to `target` crosses the lower ring."""
@@ -173,6 +332,15 @@ def curtain(b, path, outward, cut=()):
         g = [height(p.x, p.y) for p in run]
         # the gallery's line, smoothed along the wall so the roof does not follow every lump
         gs = [sum(g[max(0, i - 3):i + 4]) / len(g[max(0, i - 3):i + 4]) for i in range(len(g))]
+        # on a steep run the wall steps down the slope in 8 m bays, as a timber wall must, instead of sloping
+        steps_ = []
+        for k0 in range(0, len(gs), 4):
+            blk = gs[k0:k0 + 4]; steps_ += [sum(blk) / len(blk)] * len(blk)
+        for i in range(len(gs)):
+            j_ = min(i + 1, len(gs) - 1); i_ = max(i - 1, 0)
+            grade = abs(gs[j_] - gs[i_]) / max((run[j_] - run[i_]).length, 1e-6)
+            w_ = min(1.0, max(0.0, (grade - 0.08) / 0.1))
+            gs[i] = gs[i] * (1 - w_) + steps_[i] * w_
         nrm = []
         for i, p in enumerate(run):
             t = run[min(i + 1, len(run) - 1)] - run[max(i - 1, 0)]; t.z = 0; t.normalize()
@@ -213,6 +381,11 @@ def curtain(b, path, outward, cut=()):
         for i in (0, -1):
             poly = [out_lo[i], out_hi[i], e_out[i], ridge[i], e_in[i], in_hi[i], in_lo[i]]
             for pp in (poly, poly[::-1]): b.face([b.vert(v) for v in pp], planar_uv(pp), 'logs')
+
+def _away_from_line(p, line):
+    q = min(line, key=lambda v: (v - p).length_squared)
+    v = Vector((p.x - q.x, p.y - q.y, 0))
+    return v.normalized() if v.length > 1e-6 else Vector((1, 0, 0))
 
 def _flip(run, nrm, outer):
     """strip() faces point left of the path; flip when that is not the side we want."""
@@ -385,7 +558,7 @@ def place_houses(paths, way):
                 if math.hypot(gx, gy) / 6 > 0.3: continue
                 if bool(water_np(np.array([p.x]), np.array([p.y]))[0]): continue
                 if wall_dist(p, paths) < 8.5 or min((t - p).length for t in TOWERS + GATE_TOWERS) < 8: continue
-                if (p - BEKESO).length < 26 or (p - KAPO).length < 30: continue
+                if min((p - q).length for q in BEKESO_RING[::3]) < 7 or (p - BEKESO_TOP).length < 22 or (p - KAPO_TOP).length < 30: continue
                 if way and min((q - p).length for q in way[::2]) < 10: continue
                 rot = math.atan2(gy, gx) + math.pi / 2 + rnd.uniform(-0.25, 0.25)   # ridge along the contour
                 w, l = rnd.uniform(4.2, 6.2), rnd.uniform(5.0, 8.5)
@@ -499,17 +672,22 @@ def build_rivers(Hz, W, X, Y):
 
 def build_whole():
     objs = []
-    # the walled way: from the lower ring, west down the hill to a bridge over the Vilnia (game X 434)
-    way_end = BRIDGE_TRACE[0]
-    way_dir = way_end - Vector((0, 0, 0)); way_dir.z = 0
-    cross = river_crossing(way_end, way_dir)
-    if cross:
-        near, far = cross if (cross[0] - way_end).length < (cross[1] - way_end).length else cross[::-1]
-        if (near - Vector((0, 0, 0))).length > (far - Vector((0, 0, 0))).length: near, far = far, near
-        way_end = near - (way_dir.normalized() * 8.0)
+    # the walled way: from the lower ring down a spur to a bridge over the Vilnia (game X 434)
+    w_ = water_np(_PX, _PY); jj, ii = np.nonzero(w_)
+    k = int(np.argmin((_PX[jj, ii] - BRIDGE_TRACE[0].x) ** 2 + (_PY[jj, ii] - BRIDGE_TRACE[0].y) ** 2))
+    bank = ppt(jj[k], ii[k]); towards = (Vector((0, 0, 0)) - bank).normalized()
+    while WP[pidx(bank)]: bank = bank + towards * 1.0
+    way_end = bank + towards * 6.0                                # the bridgehead, 6 m back from the water
     way_start = ring_point_towards(way_end)
-    d = way_end - way_start; d.z = 0; L = d.length; d.normalize(); n = Vector((-d.y, d.x, 0))
-    way = [way_start + d * (L * i / max(1, int(L / 2))) for i in range(int(L / 2) + 1)]
+    way = route(way_start, way_end, corridor=35.0)
+    d = (way[-1] - way[-6]); d.z = 0; d.normalize()
+    cross = river_crossing(way_end, d)
+    def offset(path, off):
+        out = []
+        for i, p in enumerate(path):
+            t = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]; t.z = 0; t.normalize()
+            out.append(p + Vector((-t.y, t.x, 0)) * off)
+        return out
     paths = [RING_PATH, OUTER_PATH, INNER_PATH, SPUR_PATH]
     houses = place_houses(paths, way)
     print(f'kreivoji_visa: {len(houses)} houses')
@@ -526,16 +704,17 @@ def build_whole():
     curtain(b, INNER_PATH, away_from(BAILEY_C))
     curtain(b, SPUR_PATH, lambda p: Vector((-0.36, -0.93, 0)))
     for side in (-1, 1):                                          # the walled way, 9 m between its walls
-        curtain(b, [p + n * 4.5 * side for p in way], lambda p, s=side: n * s)
-    bek = [BEKESO + Vector((math.cos(a) * 18, math.sin(a) * 18, 0)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]]
-    curtain(b, spline(bek, closed=True, step=2.0), away_from(BEKESO))
-    kap = [KAPO + Vector((math.cos(a) * 21, math.sin(a) * 21, 0)) for a in np.linspace(0, 2 * math.pi, 9)[:-1]]
-    curtain(b, spline(kap, closed=True, step=2.0), away_from(KAPO))
+        side_path = offset(way, 4.5 * side)
+        curtain(b, side_path, lambda p, sp=side_path, s=side: _away_from_line(p, way))
+    curtain(b, BEKESO_RING, away_from(BEKESO_TOP))
+    curtain(b, KAPO_RING, away_from(KAPO_TOP))
     objs.append(b.build())
     # towers and gates
     b = Builder('kv_towers')
-    special = GATE_TOWERS + [gate_ring, way_start, BEKESO, KAPO, way_end]
-    plain = [t for t in TOWERS if min((t - s).length for s in special) > 12]   # unless a gate or another stands there
+    special = GATE_TOWERS + [gate_ring, way_start, BEKESO_TOP, KAPO_TOP, way_end]
+    plain = []
+    for t in TOWERS:                                              # unless a gate or another tower stands there
+        if min((t - s).length for s in special + plain) > 15: plain.append(t)
     for t in plain: tower(b, t)
     print(f'kreivoji_visa: {len(plain) + len(special)} towers')
     for g in GATE_TOWERS:
@@ -543,9 +722,9 @@ def build_whole():
         tdir = OUTER_PATH[k + 1] - OUTER_PATH[k]; tdir.z = 0
         tower(b, OUTER_PATH[k], size=6.0, above=10.0, gate_dir=Vector((-tdir.y, tdir.x, 0)).normalized())
     tower(b, gate_ring, size=6.0, above=10.0, gate_dir=gate_ring.normalized())
-    tower(b, way_start, size=6.2, above=10.0, gate_dir=d)
-    tower(b, BEKESO, size=6.0, above=12.0)                         # Bekešo's own tower on its mound
-    tower(b, KAPO, size=6.5, above=13.0)                           # the round fort's tower
+    tower(b, way_start, size=6.2, above=10.0, gate_dir=(way[5] - way[0]).normalized())
+    tower(b, BEKESO_TOP, size=6.0, above=12.0)                     # Bekešo's own tower on its top
+    tower(b, KAPO_TOP, size=6.5, above=13.0)                       # the round fort's tower
     tower(b, way_end, size=6.0, above=9.0, gate_dir=d)             # the bridgehead
     objs.append(b.build())
     # houses
@@ -556,7 +735,7 @@ def build_whole():
     b = Builder('kv_bridges')
     if cross: bridge(b, *cross)
     south = BRIDGE_TRACE[1]
-    sc = river_crossing(south, OUTER_TRACE[-1] - OUTER_TRACE[-2])
+    sc = river_crossing(OUTER_PATH[-1], OUTER_PATH[-1] - OUTER_PATH[-8])
     if sc: bridge(b, *sc)
     objs.append(b.build())
     return objs

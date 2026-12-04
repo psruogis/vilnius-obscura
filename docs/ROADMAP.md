@@ -69,9 +69,11 @@ reorder freely.
   fighting gallery, lean-to rooms inside), the gate tower, the log houses and the hill's shape conjecture. On its own
   at `vilnius.gg/gates#kreivoji`, the viewer's eleventh place. **The whole castle** after Lasavickas followed the same day
   (`kreivoji_pilis.py --whole`, with `tools/blender/kreivoji_visa.py` → `kreivoji_pilis_visa.glb`, `#kalnai`): the citadel,
-  a lower ring, the outer bailey with 185 houses, 21 towers and gates, Bekešo's ring, a round fort on Gedimino kapo kalnas,
+  a lower ring, the outer bailey with 165 houses, 24 towers and gates, Bekešo's ring, a round fort on Gedimino kapo kalnas,
   the walled way and two bridges over the Vilnia, all conjecture, on today's ground from 20 new LiDAR tiles
-  (`tools/lidar/hills_grid.py`). Next: Kontrimas et al. 2026 (blocked by Cloudflare here); the bare hills of 1900 in the
+  (`tools/lidar/hills_grid.py`); walls and towers sited on the ground (high points, brows, contours, gates at
+  saddles; least-cost routes in `kreivoji_visa.py`). Lasavickas's 1960 plan and Vaitkevičius's 2010 plan are noted in
+  the research doc, not yet modelled. Next: Kontrimas et al. 2026 (blocked by Cloudflare here); the bare hills of 1900 in the
   walk's world (the ground grid now reaches them).
 - **Shipping:** GitHub → Vercel. Every push to `main` goes live at https://vilnius.gg.
 - **Faster loading (A0–A4, 2026-10-17):** textures and models download on a worker from page open

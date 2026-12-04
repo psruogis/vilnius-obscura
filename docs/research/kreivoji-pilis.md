@@ -113,6 +113,23 @@ as built from the 1992 drawing (orange). The two agree on the east side round St
 They differ on the citadel: the plan's is shifted about 40 m west and north and has no lower ring. The bailey's
 north edge also runs further north on the plan, towards the Neris slope.
 
+### G. Vaitkevičius's reconstruction, 2010 (owner's reference, 2026-12-04)
+
+The owner sent a third slide, *"Kreivojo miesto rekonstrukcija (G. Vaitkevičius, 2010 m.)"*, the Crooked *town*. It is
+a plan drawn on a contour map, from the same presentation as the others [U]. Copyrighted: reference only.
+
+- **The walls** (hatched lines) follow the brows of the hills:
+  - an arc on the hill west of Plikasis (marks 20, 8, 7);
+  - an arc on Plikasis's north-east (6);
+  - a long wall from the north (12, 13) round to Stalo (4);
+  - a wall from Stalo south to near Bekešo (15, 5, 22).
+- **The enclosures** (dotted) are separate: Plikasis's plateau (2, a three-armed shape), the ground between (9, 10),
+  and Stalo's top (3), which has its own outline.
+- **Roads** (16, 17, 18, 23) come up the valleys to gates in the walls' low points.
+- **Bekešo** sits at the southern tip, outside the hatched walls. A dashed line runs to it.
+- **Not used in the model yet.** It differs from Lasavickas in having no walled way and no round fort, and Stalo
+  has its own enclosure. Its legend is not on the slide.
+
 ## 4. The hills
 
 Local frame as `src/world/citygates.ts`: **X = E − 583000, Z = −(N − 6061000)**, metres (LKS94). Positions are
@@ -206,11 +223,23 @@ rejects a castle this size (§2); the card says so.
   its towers, gates on the north (down to the settlement by the Neris) and the south (the plateau); the inner wall;
   the spur and the lone tower north-east of it; a ring on Bekešo with a tower; a round fort with a tower on Gedimino kapo
   kalnas; the walled way, two walls 9 m apart, from the ring down to a bridgehead tower and a timber bridge over the
-  Vilnia towards the Upper Castle; the second bridge where the south wall meets the river. 21 towers and gate towers
-  in all. The walls bow outward between towers, round the hills (the owner's note). [U]
+  Vilnia towards the Upper Castle; the second bridge where the south wall meets the river. 24 towers and gate towers
+  in all. [U]
+- **Sited on the ground, not copied off the drawing (the owner's direction, 2026-12-04):** the drawing gives the plan
+  in outline; the script puts each work where a builder on these hills would. [U, design logic]
+  - Each tower stands on the highest dry ground within 25 m of its drawn place.
+  - Each wall runs between two towers by a least-cost route over the LiDAR ground. The cost grows with every metre
+    below the highest ground within 40 m, so walls keep to ridges and the brows of slopes. Steep grades cost more,
+    and straying more than 22 m from the drawn line costs more.
+  - The rings round the citadel hill, Bekešo and Gedimino kapo kalnas follow contour lines, on the hill's shoulder.
+  - The gates sit at the lowest point of the wall line near the drawn gates: a saddle, where a road can come up.
+  - Long stretches get an extra tower on their highest point.
+  - The walled way comes down a spur to the river.
+  - On a steep run, the wall steps down in 8 m bays instead of sloping.
+  This is the logic of Vaitkevičius's 2010 plan below, whose walls follow the brows on a contour map.
 - **The wall:** the citadel's section (log cribs 3 m thick and 4 m high, a gallery 2 m high under a gable roof, clay
   daub outside, loopholes), without the lean-to rooms. [U]
-- **Houses:** 185 small log houses, placed by the script on gentle ground in the bailey and outside the south wall by
+- **Houses:** 165 small log houses, placed by the script on gentle ground in the bailey and outside the south wall by
   the river, ridges along the slope, some with turf roofs. Their number and plan are invented. [U]
 - **Seen from further off:** the citadel's wall drops its daub ribs and the inner half-logs in this version, and the
   towers' logs are four-sided, to keep the file small.
