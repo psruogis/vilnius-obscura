@@ -62,6 +62,22 @@ Kontrimas lists for his version) [U]. **It is copyrighted: reference only, never
   The tracing is from a perspective view: good to tens of metres at best.
 - None of its towers, gates or wall lines has been found by excavation. [U]
 
+### The wall in section (owner's reference, 2026-12-04)
+
+A second drawing, captioned: *"Rekonstruotas Vilniaus Kreivosios pilies II tūkstantmečio pačios pradžios (XI–XIII
+a.?) gynybinis įrenginys (rekonstravo autorius ir architektas S. Lasavickas): 1 — įrenginio skersinis pjūvis,
+2 — vaizdas iš šono"* ("The reconstructed defensive structure of the Crooked Castle at the very beginning of the 2nd
+millennium (11th–13th c.?), by the author and architect S. Lasavickas: 1, cross-section; 2, side view"). Source
+book and page not yet known. Copyrighted: reference only. [V] attribution (caption)
+
+- **Section:** a log-crib wall; on it an enclosed fighting gallery under a gable roof, an archer shooting out
+  through an opening; against the inner side, a lean-to room at ground level, a man standing under it.
+- **Side view:** the gallery long and gabled, with small loopholes; the cribs below with small openings; the lean-to
+  rooms along the front, log-walled with small windows between posts, their low roofs covered (earth, by the
+  stippling); log ends crossing at the corner; all on the rampart's slope.
+- **Date:** the caption puts it at the castle's *first* wall, 11th–13th c. The model uses it for the last wall,
+  before 1390, as nothing says the later walls were built otherwise. [U]
+
 ## 4. The hills
 
 Local frame as `src/world/citygates.ts`: **X = E − 583000, Z = −(N − 6061000)**, metres (LKS94). Positions are
@@ -112,29 +128,34 @@ their sources are in `docs/gates.md` §1–2 and `src/world/citygates.ts`; nothi
 
 `tools/blender/kreivoji_pilis.py` builds the citadel in Blender 4.2 from code and exports
 `public/assets/models/kreivoji_pilis.glb` (7 MB, WebP textures inside, about 125,000 triangles). It is shown on its
-own at `vilnius.gg/gates#kreivoji` (`src/gate.ts`), at its summit's place, with five views: from the Upper Castle,
-the gate, inside, the hill, from above. It follows the evidence (Kontrimas's one citadel), not the drawing:
+own at `vilnius.gg/gates#kreivoji` (`src/gate.ts`), at its summit's place, with six views: from the Upper Castle,
+the gate, inside, the wall, the hill, from above. It follows the evidence (Kontrimas's one citadel), not the drawing:
 
 - The summit, 65 × 35 m long north–south, flat. [V]
 - The clay rampart round it, 4 m high and 17 m at the base. [V] Placed just outside the summit's edge, with an edge
   that wanders by a metre or two rather than a drawn rounded rectangle. [U]
 - On the rampart's crest a timber wall 4 m high, its outer face daubed with clay. [V] 4 m is the assumed minimum;
   plaster as the last of the three walls. The daub keeps the faint ribs of the log courses under it. [U]
-- **Conjecture, all [U]:** the wall built as log cribs 3 m thick (*tarasai*, as on other Lithuanian timber castles),
-  their cross walls showing as log ends inside, doors into the cribs, ladders; a boarded breastwork with loopholes
-  and a lean-to roof over the walk; one gate tower on the south, towards the plateau, with a jettied fighting
-  storey and a hipped board roof; the road up through a cut in the rampart; nine log houses (the largest, at the
-  north, as the hall), a well with a sweep, a woodpile; the hill below the summit (steep to the Vilnia and the
+- **Conjecture, all [U]:** the wall's form, after Lasavickas's section (§3): log cribs 3 m thick; on them an
+  enclosed fighting gallery 2.2 m high under a gable board roof, with loopholes outward and small windows inward;
+  lean-to log rooms 3 m deep against the inside, on the rampart's crest, with doors, small windows and turfed earth
+  roofs; ladders onto them. For the rooms the rampart has a steep inner slope and a crest 7.5 m wide (still 4 m high,
+  17 m at the base). One gate tower on the south, towards the plateau, its jettied fighting storey above the
+  gallery's ridge, with a hipped board roof; the road up through a cut in the rampart; nine log houses (the largest,
+  at the north, as the hall), a well with a sweep, a woodpile; the hill below the summit (steep to the Vilnia and the
   Neris, a saddle east, the plateau south, today's ridges NE, N and NW, rain-cut gullies); the Vilnia's line.
 - Textures: Poly Haven, CC0 (`CREDITS.md`).
-- Rebuild: `blender -b -P tools/blender/kreivoji_pilis.py` (add `-- --render DIR` for Cycles check renders).
+- Rebuild: `blender -b -P tools/blender/kreivoji_pilis.py` (add `-- --render DIR` for Cycles check renders). Or open
+  the script in Blender's Text Editor and Run Script: it builds in a new scene, "Kreivoji pilis", leaving the open
+  file alone, and exports nothing.
 
 ## Open questions
 
 1. Kontrimas et al. 2026 (⁸) is listed but **not yet read**: it may publish the rampart's line or the gate.
 2. Where was the gate? Nothing found; the model puts it on the south, the side with the gentlest approach. [U]
 3. Was the citadel on Three Crosses or on Bekešo? (§2)
-4. Extend the LiDAR to the castle hills so the hill can stand in the walk's world as it was in 1900.
+4. Which book is the section drawing (§3) from? Cite book and page.
+5. Extend the LiDAR to the castle hills so the hill can stand in the walk's world as it was in 1900.
 
 ## Sources
 

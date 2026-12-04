@@ -65,7 +65,8 @@ reorder freely.
 - **The Crooked Castle (2026-12-04):** the research from the 1 Dec map page saved as `docs/research/kreivoji-pilis.md`,
   and the timber citadel on Three Crosses Hill, burned in 1390, built in Blender from code
   (`tools/blender/kreivoji_pilis.py` → `public/assets/models/kreivoji_pilis.glb`): the summit, the 4 m clay rampart and a
-  clay-plastered timber wall from the sources; the gate tower, the log houses and the hill's shape conjecture. On its own
+  clay-plastered timber wall from the sources; the wall's form after S. Lasavickas's section (cribs, a roofed
+  fighting gallery, lean-to rooms inside), the gate tower, the log houses and the hill's shape conjecture. On its own
   at `vilnius.gg/gates#kreivoji`, the viewer's eleventh place. Next: Kontrimas et al. 2026 (blocked by Cloudflare here),
   and LiDAR over the castle hills so the bare hill of 1900 can stand in the walk's world.
 - **Shipping:** GitHub → Vercel. Every push to `main` goes live at https://vilnius.gg.

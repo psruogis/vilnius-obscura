@@ -157,17 +157,18 @@ GATES.dawn = {
 // (tools/blender/kreivoji_pilis.py), at its summit's place (OSM), its summit at y = 0. docs/research/kreivoji-pilis.md
 GATES.kreivoji = {
   name: 'Crooked Castle', short: 'Crooked Castle', sub: 'Kreivoji pilis, Vilnius · as it may have stood before 1390',
-  note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the gate tower, the log houses inside, the gallery on the wall, and the hill below the summit. No tower or gate has ever been found.',
+  note: 'The timber castle on Three Crosses Hill, burned in 1390 and never rebuilt. From the digs and the sources: the summit, 65 by 35 metres; the clay rampart round it, 4 metres high and 17 wide at the base; a timber wall on it at least 4 metres high, plastered with clay. Conjecture: the wall’s form, after S. Lasavickas’s reconstruction of the castle’s first wall (log cribs, a roofed fighting gallery on them, lean-to rooms inside), the gate tower, the log houses, and the hill below the summit. No tower or gate has ever been found.',
   centre: [659, -954], out: [0, 1], group: new THREE.Group(), model: 'assets/models/kreivoji_pilis.glb',
   far: { maxDist: 600, fog: 1800 },
   views: {
     drawing: { dir: [0.02, 1], pitch: 0.2, dist: 260, at: [0, -12, 0] },      // from the Upper Castle hill, looking east
     gate: { dir: [1, 0.18], pitch: 0.1, dist: 62, at: [40, 3, 0] },            // up the road from the plateau
     yard: { dir: [1, 0.1], pitch: 0.16, dist: 25, at: [0, 3, 0] },             // inside, from the gate towards the hall
+    wall: { dir: [0.75, -0.66], pitch: 0.2, dist: 20, at: [-4, 6.5, 22] },      // the west wall from inside, as Lasavickas's side view
     hill: { dir: [0.62, 0.78], pitch: 0.32, dist: 300, at: [0, -30, 0] },      // the whole hill, from the south-west
     above: { dir: [0.55, -0.85], pitch: 0.9, dist: 170, at: [0, 0, 0] },
   },
-  labels: { drawing: 'From the Upper Castle', gate: 'The gate', yard: 'Inside', hill: 'The hill', above: 'From above' },
+  labels: { drawing: 'From the Upper Castle', gate: 'The gate', yard: 'Inside', wall: 'The wall', hill: 'The hill', above: 'From above' },
 };
 const loadModel = async (d: GateDef) => {
   const url = d.model!;

@@ -2,6 +2,8 @@
 
 Run headless (Blender 4.2 LTS):
     blender -b -P tools/blender/kreivoji_pilis.py -- [--out public/assets/models/kreivoji_pilis.glb] [--render DIR]
+Or open it in Blender's Text Editor (from the repo, so it finds the textures) and Run Script: it builds the castle
+in a new scene, "Kreivoji pilis", without touching the open file or exporting.
 
 Everything is built from code, so it can be re-run and tuned. Research and tags: docs/research/kreivoji-pilis.md.
 Frame: Blender X east, Y north, Z up, metres; the origin is the middle of the summit at its level (163.6 m above
@@ -18,6 +20,9 @@ import bpy, bmesh, math, os, random, sys
 from mathutils import Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if not os.path.isdir(os.path.join(HERE, '..', '..', 'public')):     # run from Blender's Text Editor
+    for t in bpy.data.texts:
+        if t.filepath.endswith('kreivoji_pilis.py'): HERE = os.path.dirname(bpy.path.abspath(t.filepath))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 TEX = os.path.join(ROOT, 'public', 'assets', 'tex')
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -29,8 +34,14 @@ RENDER = arg('--render')
 rnd = random.Random(1390)
 
 # ---------------------------------------------------------------------------------------------- scene and materials
-bpy.ops.wm.read_factory_settings(use_empty=True)
-scene = bpy.context.scene
+if not os.path.isdir(TEX):
+    raise RuntimeError(f'kreivoji_pilis: textures not found at {TEX}. Run the script from its place in the repo.')
+if bpy.app.background:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+else:                         # run from Blender's Text Editor: build in a new scene, leave the open file alone
+    scene = bpy.data.scenes.new('Kreivoji pilis')
+    bpy.context.window.scene = scene
 
 def image(texid, mapname, colour):
     path = os.path.join(TEX, texid, mapname + '.webp')
@@ -271,9 +282,10 @@ def hill(x, y):
     return -H * f
 
 def rampart(d):
-    """The clay rampart: 4 m high, 17 m at the base [V]; outside the summit's edge [U]. Inner slope 5 m, crest 5 m."""
+    """The clay rampart: 4 m high, 17 m at the base [V]; outside the summit's edge [U]. A steep inner slope (2.5 m)
+    and a crest 7.5 m wide, room for the wall's cribs and the lean-to rooms against them."""
     if d <= 0 or d >= 17: return 0.0
-    if d < 5: return 4 * ss(d / 5)
+    if d < 2.5: return 4 * ss(d / 2.5)
     if d < 10: return 4.0
     return 4 * (1 - ss((d - 10) / 7))
 
@@ -303,7 +315,7 @@ def height(x, y):
     return h
 
 def is_yard(x, y):
-    return sdf(x, y) < 0.6 or (y < -30 and abs(x) < ROAD_HALF + 0.4)
+    return sdf(x, y) < 0.3 or (y < -30 and abs(x) < ROAD_HALF + 0.4)
 
 # --------------------------------------------------------------------------------------------------------- the hill
 RADIUS, FLOOR = 160.0, -82.0
@@ -352,7 +364,11 @@ def build_terrain():
     b.face(bottom[::-1], [(b.v[i][0] / 10, b.v[i][1] / 10) for i in bottom[::-1]], 'earth')
     ob = b.build(smooth_angle=80)
     if '--no-decimate' not in argv:
+        # thin the slopes; keep the summit and the rampart whole, so the yard's edge stays clean
+        vg = ob.vertex_groups.new(name='keep')
+        vg.add([i for i, v in enumerate(b.v) if sdf(v[0], v[1]) < 20 or (v[1] < -30 and abs(v[0]) < 6)], 1.0, 'REPLACE')
         dec = ob.modifiers.new('decimate', 'DECIMATE'); dec.ratio = 0.38
+        dec.vertex_group = 'keep'; dec.invert_vertex_group = True; dec.vertex_group_factor = 1000.0
     return ob
 
 def build_water():
@@ -386,114 +402,118 @@ def offset_path(path, off):
         out.append(p + n * (off - CREST + edge_wobble(p.x, p.y)))
     return out
 
+def along(pts, spacing, start):
+    """Points every `spacing` metres along a polyline, from `start`: (point, tangent, inward normal)."""
+    acc, nxt = 0.0, start
+    for i in range(len(pts) - 1):
+        p0, p1 = pts[i], pts[i + 1]; seg = (p1 - p0).length
+        while seg > 1e-9 and acc + seg >= nxt:
+            t = (p1 - p0); t.z = 0; t.normalize()
+            yield p0.lerp(p1, (nxt - acc) / seg), t, Vector((-t.y, t.x, 0))
+            nxt += spacing
+        acc += seg
+
 def build_wall():
+    """The wall after S. Lasavickas's reconstruction of the castle's first wall (11th-13th c.?): log cribs on the
+    rampart, an enclosed fighting gallery on them under a gable roof, loopholes; lean-to rooms against the inside,
+    their low roofs covered with earth. Daubed with clay outside, as the last wall was [V]; the rest [U]."""
     b = Builder('kp_wall')
     path = rr_path(CREST, step=1.0, gap=GATE_HALF)
     inner, outer = offset_path(path, WALL_IN), offset_path(path, WALL_OUT)
     at = lambda pts, z: [Vector((p.x, p.y, z)) for p in pts]
-    # outer face: clay daub from below the crest to the breastwork's top. It keeps the faint ribs of the log courses
-    # under it, thicker in places, as daub laid by hand does.
-    SLIT_Z, TOPB = 8.95, 9.6
+    EAVE = 10.2                                    # the gallery's walls: from the cribs' top (TOP_Z) to here
+    # -- outer face: clay daub from below the crest to the gallery's eaves, keeping the faint ribs of the log courses
     nrm_out = []
     for i, p in enumerate(outer):
-        a = outer[max(i - 1, 0)]; c = outer[min(i + 1, len(outer) - 1)]
-        t = (c - a); t.z = 0; t.normalize(); nrm_out.append(Vector((t.y, -t.x, 0)))
+        a_ = outer[max(i - 1, 0)]; c = outer[min(i + 1, len(outer) - 1)]
+        t = (c - a_); t.z = 0; t.normalize(); nrm_out.append(Vector((t.y, -t.x, 0)))
     rows, z = [], BASE_Z - 0.6
-    while z < TOPB - 1e-6:
+    while z < EAVE - 1e-6:
         rows.append(z); z += 0.15
-    rows.append(TOPB)
+    rows.append(EAVE)
     def row(z):
-        rib = 0.5 + 0.5 * math.cos(2 * math.pi * (z - BASE_Z) / 0.3) if BASE_Z < z < TOPB - 0.1 else 0.5
+        rib = 0.5 + 0.5 * math.cos(2 * math.pi * (z - BASE_Z) / 0.3) if BASE_Z < z < EAVE - 0.1 else 0.5
+        if abs(z - TOP_Z) < 0.2: rib = 1.6         # the gallery's sill beam shows through the daub
         return [Vector((p.x, p.y, z)) + n * (0.045 * rib * (0.6 + 0.4 * noise.noise(Vector((p.x / 6, p.y / 6, z / 3))))
                                              + 0.03 * noise.noise(Vector((p.x / 2.5, p.y / 2.5, z / 1.5))))
                 for p, n in zip(outer, nrm_out)]
     prev = row(rows[0])
     for z in rows[1:]:
         cur = row(z); strip(b, prev, cur, 'plaster', flip=True); prev = cur
-    # loopholes, narrow and tall, every 2.4 m [U]
-    acc, nxt = 0.0, 1.2
-    for i in range(len(outer) - 1):
-        p0, p1 = outer[i], outer[i + 1]; seg = (p1 - p0).length
-        while acc + seg >= nxt:
-            t = (nxt - acc) / seg; p = p0.lerp(p1, t); n = nrm_out[i]
-            tang = (p1 - p0); tang.z = 0; tang.normalize(); q = p + n * 0.1
-            b.quad(Vector((q.x, q.y, SLIT_Z - 0.28)) + tang * 0.09, Vector((q.x, q.y, SLIT_Z - 0.28)) - tang * 0.09,
-                   Vector((q.x, q.y, SLIT_Z + 0.28)) - tang * 0.09, Vector((q.x, q.y, SLIT_Z + 0.28)) + tang * 0.09, 'dark')
-            nxt += 2.4
-        acc += seg
-    # breastwork's inner face and its top
-    bw_in = offset_path(path, WALL_OUT - 0.25)
-    strip(b, at(bw_in, TOP_Z), at(bw_in, TOPB), 'boards')
-    strip(b, at(bw_in, TOPB), at(outer, TOPB), 'boards')
-    # the walk on top of the cribs
-    strip(b, at(inner, TOP_Z), at(bw_in, TOP_Z), 'boards')
-    # inner face: a flat backing, half-logs laid along it, and the cribs' cross walls showing as log ends
-    strip(b, at(inner, BASE_Z), at(inner, TOP_Z), 'logs')
+    # loopholes in the gallery, where the archer stands (the drawing's section)
+    for p, t, n in along(outer, 2.4, 1.2):
+        q = p - n * 0.1
+        b.quad(Vector((q.x, q.y, 8.8)) + t * 0.1, Vector((q.x, q.y, 8.8)) - t * 0.1,
+               Vector((q.x, q.y, 9.45)) - t * 0.1, Vector((q.x, q.y, 9.45)) + t * 0.1, 'dark')
+    # -- inner face: logs from the lean-to's roof to the eaves (below, the lean-to hides a flat backing)
+    strip(b, at(inner, BASE_Z), at(inner, EAVE), 'logs')
     r = 0.15
-    z = BASE_Z + r
-    while z < TOP_Z - 0.05:
+    z = 6.75 + r
+    while z < EAVE - 0.05:
         log_path(b, at(inner, z), r, sides=4, half=True, normal_sign=1.0)
         z += 2 * r * 0.97
-    acc, nxt = 0.0, 1.6
-    for i in range(len(inner) - 1):
-        p0, p1 = inner[i], inner[i + 1]; seg = (p1 - p0).length
-        while acc + seg >= nxt:
-            t = (nxt - acc) / seg; p = p0.lerp(p1, t)
-            tang = (p1 - p0); tang.z = 0; tang.normalize(); nrm = Vector((-tang.y, tang.x, 0))
-            z = BASE_Z + r
-            while z < TOP_Z - 0.05:
-                q = Vector((p.x, p.y, z))
-                log(b, q - nrm * 0.05, q + nrm * 0.38, r * 0.95, sides=6, caps=True)
-                z += 2 * r * 0.97
-            nxt += 3.6
-        acc += seg
-    # doors into the cribs, from the rampart's top, every few bays [U]
-    acc, nxt = 0.0, 3.4
-    for i in range(len(inner) - 1):
-        p0, p1 = inner[i], inner[i + 1]; seg = (p1 - p0).length
-        while acc + seg >= nxt:
-            t = (nxt - acc) / seg; p = p0.lerp(p1, t)
-            tang = (p1 - p0); tang.z = 0; tang.normalize(); nrm = Vector((-tang.y, tang.x, 0))
-            q = p + nrm * 0.17; z0 = BASE_Z + 0.05
-            b.quad(Vector((q.x, q.y, z0)) - tang * 0.5, Vector((q.x, q.y, z0)) + tang * 0.5,
-                   Vector((q.x, q.y, z0 + 1.7)) + tang * 0.5, Vector((q.x, q.y, z0 + 1.7)) - tang * 0.5, 'boards')
-            for side in (-0.58, 0.58):
-                log(b, Vector((q.x, q.y, z0)) + tang * side, Vector((q.x, q.y, z0 + 1.85)) + tang * side, 0.07, sides=5)
-            log(b, Vector((q.x, q.y, z0 + 1.82)) - tang * 0.75, Vector((q.x, q.y, z0 + 1.82)) + tang * 0.75, 0.08, sides=5)
-            nxt += 14.4
-        acc += seg
-    # the gallery roof: boards from above the breastwork down over the walk; posts carry it [U]
-    ROOF_OUT, ROOF_IN = 10.75, 9.35
-    eave_out, eave_in = offset_path(path, WALL_OUT + 0.45), offset_path(path, WALL_IN - 0.55)
-    strip(b, at(eave_in, ROOF_IN), at(eave_out, ROOF_OUT), 'boards', flip=True)
-    strip(b, at(eave_in, ROOF_IN - 0.08), at(eave_out, ROOF_OUT - 0.08), 'boards')
-    strip(b, at(eave_out, ROOF_OUT - 0.08), at(eave_out, ROOF_OUT), 'boards', flip=True)
-    strip(b, at(eave_in, ROOF_IN - 0.08), at(eave_in, ROOF_IN), 'boards')
-    post_out, post_in = offset_path(path, WALL_OUT - 0.15), offset_path(path, WALL_IN + 0.15)
-    acc, nxt = 0.0, 0.9
-    for i in range(len(path) - 1):
-        seg = (path[i + 1] - path[i]).length
-        while acc + seg >= nxt:
-            t = (nxt - acc) / seg
-            po = post_out[i].lerp(post_out[i + 1], t); pi = post_in[i].lerp(post_in[i + 1], t)
-            log(b, (po.x, po.y, TOPB - 0.05), (po.x, po.y, ROOF_OUT - 0.1), 0.09, sides=5)
-            log(b, (pi.x, pi.y, TOP_Z - 0.02), (pi.x, pi.y, ROOF_IN - 0.05), 0.11, sides=5)
-            nxt += 1.8
-        acc += seg
-    # ladders up the inner face [U]
-    for frac in (0.18, 0.47, 0.8):
-        i = int(len(inner) * frac); p, q = inner[i], inner[i + 1]
-        tang = (q - p); tang.z = 0; tang.normalize(); nrm = Vector((-tang.y, tang.x, 0))
-        foot = p + nrm * 2.4; foot.z = height(foot.x, foot.y) - 0.05
+    # small windows of the gallery, towards the yard, and the posts of its frame
+    for p, t, n in along(inner, 4.8, 2.4):
+        q = p + n * 0.17
+        b.quad(Vector((q.x, q.y, 9.0)) - t * 0.22, Vector((q.x, q.y, 9.0)) + t * 0.22,
+               Vector((q.x, q.y, 9.4)) + t * 0.22, Vector((q.x, q.y, 9.4)) - t * 0.22, 'dark')
+    for p, t, n in along(inner, 4.8, 0.0):
+        log(b, Vector((p.x, p.y, 6.9)) + n * 0.2, Vector((p.x, p.y, EAVE)) + n * 0.2, 0.12, sides=6)
+    # -- the gallery's gable roof, boards, ridge along the wall
+    PITCH = math.tan(math.radians(48))
+    half = (WALL_OUT - WALL_IN) / 2 + 0.55
+    eave_z = EAVE - 0.55 * PITCH; ridge_z = EAVE + (WALL_OUT - WALL_IN) / 2 * PITCH
+    e_in, ridge, e_out = offset_path(path, CREST - half), offset_path(path, CREST), offset_path(path, CREST + half)
+    for lo, hi in ((e_in, ridge), (ridge, e_out)):
+        a0, a1 = (at(lo, eave_z), at(hi, ridge_z)) if lo is e_in else (at(lo, ridge_z), at(hi, eave_z))
+        strip(b, a0, a1, 'boards', flip=True)
+        strip(b, [v - Vector((0, 0, 0.1)) for v in a0], [v - Vector((0, 0, 0.1)) for v in a1], 'boards')
+    for edge in (e_in, e_out):
+        strip(b, at(edge, eave_z - 0.1), at(edge, eave_z), 'boards', flip=edge is e_out)
+    # -- the lean-to rooms against the inside, on the rampart's crest (the drawing's section) [U]
+    LT, LT_TOP, LT_BACK = 3.0, 6.2, 6.95
+    front = offset_path(path, LT)
+    strip(b, at(front, BASE_Z), at(front, LT_TOP), 'logs')
+    z = BASE_Z + 0.1 + r
+    while z < LT_TOP - 0.05:
+        log_path(b, at(front, z), r, sides=4, half=True, normal_sign=1.0)
+        z += 2 * r * 0.97
+    bay = 3.6
+    for k, (p, t, n) in enumerate(along(front, bay, 0.0)):
+        log(b, Vector((p.x, p.y, BASE_Z)) + n * 0.12, Vector((p.x, p.y, LT_TOP + 0.05)) + n * 0.12, 0.13, sides=6)
+    for k, (p, t, n) in enumerate(along(front, bay, bay / 2)):
+        q = p + n * 0.17
+        if k % 4 == 1:                            # a door
+            b.quad(Vector((q.x, q.y, BASE_Z + 0.1)) - t * 0.45, Vector((q.x, q.y, BASE_Z + 0.1)) + t * 0.45,
+                   Vector((q.x, q.y, BASE_Z + 1.85)) + t * 0.45, Vector((q.x, q.y, BASE_Z + 1.85)) - t * 0.45, 'boards')
+        else:                                     # a small window
+            b.quad(Vector((q.x, q.y, 5.15)) - t * 0.24, Vector((q.x, q.y, 5.15)) + t * 0.24,
+                   Vector((q.x, q.y, 5.55)) + t * 0.24, Vector((q.x, q.y, 5.55)) - t * 0.24, 'dark')
+    # their roofs: low, boarded, covered with earth against fire
+    eave_lt = offset_path(path, LT - 0.45)
+    strip(b, at(eave_lt, LT_TOP), at(inner, LT_BACK), 'grass')    # turf grown over the earth
+    strip(b, at(eave_lt, LT_TOP - 0.25), at(inner, LT_BACK - 0.25), 'boards', flip=True)
+    strip(b, at(eave_lt, LT_TOP - 0.25), at(eave_lt, LT_TOP), 'boards')
+    # ladders from the yard onto the lean-to roofs [U]
+    for frac in (0.2, 0.5, 0.78):
+        i = int(len(front) * frac); p, q = front[i], front[i + 1]
+        t = (q - p); t.z = 0; t.normalize(); n = Vector((-t.y, t.x, 0))
+        foot = p + n * 2.6; foot.z = height(foot.x, foot.y) - 0.05
+        top = Vector((p.x, p.y, LT_TOP + 0.7)) + n * 0.5
         for side in (-0.28, 0.28):
-            log(b, foot + tang * side, Vector((p.x, p.y, TOP_Z + 0.6)) + tang * side + nrm * 0.15, 0.05, sides=5)
-        for k in range(1, 13):
-            t = k / 13
-            a = foot.lerp(Vector((p.x, p.y, TOP_Z + 0.6)) + nrm * 0.15, t)
-            log(b, a - tang * 0.3, a + tang * 0.3, 0.035, sides=4, caps=False)
-    # wall ends against the gate tower
-    for p_in, p_out in ((inner[0], outer[0]), (inner[-1], outer[-1])):
-        b.quad(Vector((p_in.x, p_in.y, BASE_Z)), Vector((p_out.x, p_out.y, BASE_Z)), Vector((p_out.x, p_out.y, TOPB)), Vector((p_in.x, p_in.y, TOPB)), 'logs')
+            log(b, foot + t * side, top + t * side, 0.05, sides=5)
+        for k in range(1, 12):
+            c = foot.lerp(top, k / 12)
+            log(b, c - t * 0.3, c + t * 0.3, 0.035, sides=4, caps=False)
+    # -- the ends, against the gate tower: closed both ways
+    for i in (0, -1):
+        pts = [Vector((front[i].x, front[i].y, BASE_Z)), Vector((outer[i].x, outer[i].y, BASE_Z)),
+               Vector((outer[i].x, outer[i].y, EAVE)), Vector((inner[i].x, inner[i].y, EAVE)),
+               Vector((inner[i].x, inner[i].y, LT_BACK)), Vector((front[i].x, front[i].y, LT_TOP))]
+        for poly in (pts, pts[::-1]):
+            b.face([b.vert(v) for v in poly], planar_uv(poly), 'logs')
+        tri = [Vector((e_in[i].x, e_in[i].y, eave_z)), Vector((e_out[i].x, e_out[i].y, eave_z)), Vector((ridge[i].x, ridge[i].y, ridge_z))]
+        b.tri(*tri, 'boards'); b.tri(*tri[::-1], 'boards')
     return b.build()
 
 # ---------------------------------------------------------------------------------------------- log buildings [U]
@@ -599,7 +619,7 @@ def build_gate():
     w, l = 2 * GATE_HALF + 0.3, 6.6
     z0 = height(0, cy) - 0.2
     opening = 3.2
-    P = log_frame(b, 0, cy, w, l, z0, z0 + 9.0, 0.0, r=0.17,
+    P = log_frame(b, 0, cy, w, l, z0, z0 + 11.3, 0.0, r=0.17,
                   openings=[('s', w / 2 - 1.5, w / 2 + 1.5, z0 + opening), ('n', w / 2 - 1.5, w / 2 + 1.5, z0 + opening)])
     # lintels over the passage
     for y in (-l / 2, l / 2):
@@ -611,7 +631,7 @@ def build_gate():
     # the passage's ceiling
     b.box((0, cy, z0 + opening + 0.35), (w - 0.3, l - 0.3, 0.12), 'boards', faces=('-z',))
     # the fighting storey, jettied out on beams, boarded with slits [U]
-    zf, zt = z0 + 9.0, z0 + 11.6
+    zf, zt = z0 + 11.3, z0 + 13.9      # above the gallery's ridge (11.85)
     ow, ol = w + 1.3, l + 1.3
     for k in range(5):
         x = -w / 2 + w * k / 4
@@ -647,16 +667,18 @@ def build_gate():
 # ------------------------------------------------------------------------------------------------------------ build
 objects = [build_terrain(), build_water(), build_wall(), build_houses(), build_gate()]
 
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-for ob in scene.objects: ob.select_set(ob in objects)
-bpy.context.view_layer.objects.active = objects[0]
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
-                          export_image_format='WEBP', export_image_quality=85, export_cameras=False, export_lights=False)
-tris = sum(len(o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.loop_triangles) if hasattr(o.data, 'loop_triangles') else 0 for o in objects)
-print(f'kreivoji_pilis: wrote {OUT} ({os.path.getsize(OUT) / 1024 / 1024:.2f} MB)')
+if not bpy.app.background:
+    print('kreivoji_pilis: built in the scene "Kreivoji pilis" (no export from the UI)')
+else:
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    for ob in scene.objects: ob.select_set(ob in objects)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=True, export_apply=True, export_yup=True,
+                              export_image_format='WEBP', export_image_quality=85, export_cameras=False, export_lights=False)
+    print(f'kreivoji_pilis: wrote {OUT} ({os.path.getsize(OUT) / 1024 / 1024:.2f} MB)')
 
 # --------------------------------------------------------------------------------------------- check renders (Cycles)
-if RENDER:
+if RENDER and bpy.app.background:
     os.makedirs(RENDER, exist_ok=True)
     world = bpy.data.worlds.new('sky'); scene.world = world; world.use_nodes = True
     sky = world.node_tree.nodes.new('ShaderNodeTexSky'); sky.sky_type = 'NISHITA'
