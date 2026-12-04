@@ -78,6 +78,41 @@ book and page not yet known. Copyrighted: reference only. [V] attribution (capti
 - **Date:** the caption puts it at the castle's *first* wall, 11th–13th c. The model uses it for the last wall,
   before 1390, as nothing says the later walls were built otherwise. [U]
 
+### Two more of Lasavickas's drawings, dated (owner's reference, 2026-12-04)
+
+The owner sent two slides, titled *"Kreivosios pilies rekonstrukcija (S. Lasavickas, 1960 m.)"* and *"… (S. Lasavickas,
+1992 m.)"*. They look like slides from a presentation, probably Kontrimas's of 2025 (source ⁴); not checked [U].
+Both are copyrighted: reference only.
+
+- **The 1992 drawing** is the bird's-eye view above (§3), so it is dated now: 1992 [V caption]. The slide's red
+  numbers 1–6 were added by the presenter and have no legend on the slide. 3 marks Bekešo's ring, 4 a peak to the
+  right with a spiral path (Gedimino kapo kalnas, as read in §3), and 6 the Vilnia. 1 marks the walled enclosure
+  with towers in the middle, 2 an oval ring on the hilltop behind it, and 5 the highest hill at the back. §3's
+  reading of 2 as the outer bailey does not fit this slide's marks. [U]
+- **The 1960 plan**, *"Vilniaus pilių gynybinė sistema. Planas M 1:2500"*, has north up, the Upper Castle (1), the
+  Lower Castle (2), the Crooked Castle (3) and its outer bailey (4, *priešpilis*), and a list of digs (a–e), each
+  labelled with a hill name. On it:
+  - **The citadel (3)** takes in Plikasis Hill's whole upper part, about 150 × 155 m, with a red (built) wall only
+    along its east side, facing the bailey, and two towers on that wall.
+  - **The bailey (4)** runs east to Stalo Hill, its boundary dashed (a line of the ground, not a wall). It has red
+    wall stretches on Stalo's north-west rim and at its south-east corner (c).
+  - **Its south side** loops round Bekešo Hill, the digs' point **a**, so Bekešo sits on the edge, not inside.
+  - **Not on the plan:** Gedimino kapo kalnas, the walled way to the Vilnia, the south wall and its bridge, and the
+    inner wall. These are in the 1992 drawing only.
+- **Laid on the hills:** the plan was fitted to the real hills by a similarity transform on three hilltops:
+  Gedimino kalnas, Bekešo (the plan's hexagon mark) and Stalo (the slide's arrow). That gives 1.43 m a pixel and
+  about 20 m of error at the control points. Coordinates in §4's frame:
+
+```
+citadel 3 (closed): [542,-1044] [570,-1065] [606,-1076] [635,-1076] [656,-1055] [674,-1033] [682,-990] [689,-954] [693,-918] [657,-933] [642,-947] [614,-954] [585,-958] [556,-975] [545,-1004]
+bailey 4 (from the citadel's SE corner round Bekešo, Stalo, to the north rim): [693,-918] [707,-890] [711,-861] [704,-832] [700,-811] [714,-789] [732,-789] [750,-811] [764,-840] [786,-850] [808,-843] [818,-818] [811,-782] [801,-747] [844,-797] [879,-854] [908,-905] [918,-933] [929,-976] [933,-1005] [914,-1048] [886,-1077] [864,-1077] [821,-1105] [785,-1127] [749,-1152] [717,-1173]
+```
+
+`docs/screenshots/kreivoji-1960-overlay.png` draws this over the LiDAR hillshade (red) beside the whole-castle model
+as built from the 1992 drawing (orange). The two agree on the east side round Stalo and on Bekešo at the south edge.
+They differ on the citadel: the plan's is shifted about 40 m west and north and has no lower ring. The bailey's
+north edge also runs further north on the plan, towards the Neris slope.
+
 ## 4. The hills
 
 Local frame as `src/world/citygates.ts`: **X = E − 583000, Z = −(N − 6061000)**, metres (LKS94). Positions are
@@ -185,7 +220,8 @@ rejects a castle this size (§2); the card says so.
 1. Kontrimas et al. 2026 (⁸) is listed but **not yet read**: it may publish the rampart's line or the gate.
 2. Where was the gate? Nothing found; the model puts it on the south, the side with the gentlest approach. [U]
 3. Was the citadel on Three Crosses or on Bekešo? (§2)
-4. Which book is the section drawing (§3) from? Cite book and page.
+4. Which book is the section drawing (§3) from? Cite book and page. The 1960 plan and the 1992 drawing reached us as
+   presentation slides: find the presentation (probably Kontrimas 2025, source ⁴) and their archive.
 5. The LiDAR now covers the castle hills (`tools/blender/data/kalnai_ground.npz`): the bare hills of 1900 could stand in
    the walk's world.
 
