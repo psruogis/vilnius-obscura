@@ -17,6 +17,17 @@ import type { Terrain } from './terrain';
 const MODEL = 'assets/models/kreivoji_pilis_visa.glb';
 /** The citadel's middle (game frame), for the map's travel button before the castle has loaded. */
 export const CASTLE_AT: XZ = [664.5, -937.4];
+/** The citadel's wall on the map: the summit (65 x 35 m) out to the rampart's crest, turned 13 degrees west of north
+ * as the LiDAR finds it (kreivoji_pilis.py), as a ring in the game frame. */
+export function citadelRing(): XZ[] {
+  const turn = 0.2251, hx = 17.5 + 7.5, hy = 32.5 + 7.5, r = 12 + 7.5, c = Math.cos(turn), s = Math.sin(turn), ring: XZ[] = [];
+  for (let i = 0; i < 48; i++) {
+    const t = (i / 48) * Math.PI * 2, ct = Math.cos(t), st = Math.sin(t);
+    const x = (ct > 0 ? hx - r : r - hx) + r * ct, y = (st > 0 ? hy - r : r - hy) + r * st;   // the rounded oblong, along its axes
+    ring.push([CASTLE_AT[0] + x * c - y * s, CASTLE_AT[1] - (x * s + y * c)]);   // model (x east, y north) to game (x, z = -north)
+  }
+  return ring;
+}
 const WALK = 'assets/models/kreivoji_walk.json';
 
 interface WalkFile {

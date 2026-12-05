@@ -3,6 +3,7 @@ import { WalkZone } from '../world/zone';
 import { SUBACIUS_GATE, type GateLook } from '../world/subacius';
 import { RUDNINKAI_GATE } from '../world/rudninkai';
 import { LOST_GATES, lostGatePlan } from '../world/lostgates';
+import { CASTLE_AT, citadelRing } from '../world/castle';
 import { DAWN_GATE } from '../world/dawn';
 import { CITY_GATES, type CityGate } from '../world/citygates';
 import { loadFonts } from './fonts';
@@ -284,6 +285,7 @@ function prepare(data: AreaData, gateLook: GateLook): Layers {
   }
   for (const [g, dz] of [[SUBACIUS_GATE, 16], [RUDNINKAI_GATE, 18], [SAVIOUR_GATE, 16], ...OUTER_GATES.map(o => [o, 16] as const)] as const) landmarks.push({ text: gateLook === 'solid' ? g.name : `${g.name} site`, x: g.x, z: g.z + dz });
   landmarks.push({ text: DAWN_GATE.name, x: DAWN_GATE.x, z: DAWN_GATE.z + 16 });   // standing in 1900: never a site
+  landmarks.push({ text: 'Crooked Castle', x: CASTLE_AT[0], z: CASTLE_AT[1] + 50 });   // standing, like the gates: below its outline
   // the walk's edge: the square and the road out to the gate (world/zone.ts)
   const zone = new WalkZone(data);
   const veil = new Path2D();
@@ -295,7 +297,7 @@ function prepare(data: AreaData, gateLook: GateLook): Layers {
   return {
     areas: data.areas.map(a => plotOf([a.ring], false)),
     foot, today, plan, hall, todayRings, planRings, labels, landmarks, veil, edge,
-    gate: [...SUBACIUS_GATE.plan, ...RUDNINKAI_GATE.plan, ...SAVIOUR_GATE.plan, ...OUTER_GATES.flatMap(o => o.plan), ...DAWN_GATE.plan].map(r => plotOf([r], false)), gateLook,
+    gate: [...SUBACIUS_GATE.plan, ...RUDNINKAI_GATE.plan, ...SAVIOUR_GATE.plan, ...OUTER_GATES.flatMap(o => o.plan), ...DAWN_GATE.plan, citadelRing()].map(r => plotOf([r], false)), gateLook,
     gates: CITY_GATES, old: null, reach: reachOf(data, CITY_GATES),
     square: named ? { text: named.name!, x: centroid(named.ring)[0], z: centroid(named.ring)[1] } : null,
     centre: [thx, thz], radius, walkBox: zone.box, hats: {},
@@ -313,7 +315,7 @@ const CASTLES = [{ name: 'Upper Castle', x: 241, z: -926 }, { name: 'Lower Castl
 /** The town the walk loads (contextRadius round the Town Hall), the ring of gates and the castles, with room round them. */
 function reachOf(data: AreaData, gates: CityGate[]): Layers['reach'] {
   const [cx, cz] = data.meta.townHall, r = data.meta.contextRadius + 60;
-  const pts = [...gates.map(g => ({ x: g.x, z: g.z, m: 120 })), ...CASTLES.map(c => ({ ...c, m: 200 }))];
+  const pts = [...gates.map(g => ({ x: g.x, z: g.z, m: 120 })), ...CASTLES.map(c => ({ ...c, m: 200 })), { x: CASTLE_AT[0], z: CASTLE_AT[1], m: 220 }];
   return [
     Math.min(cx - r, ...pts.map(p => p.x - p.m)), Math.min(cz - r, ...pts.map(p => p.z - p.m)),
     Math.max(cx + r, ...pts.map(p => p.x + p.m)), Math.max(cz + r, ...pts.map(p => p.z + p.m)),
